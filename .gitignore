@@ -1,0 +1,8 @@
+.env
+.env.*
+node_modules/
+.taste-skill/
+out/
+*.log
+*.tgz
+.DS_Store
