@@ -1,0 +1,28 @@
+{
+  "name": "tally-receipt",
+  "version": "0.1.0",
+  "description": "Turn what you write into a paper receipt: text, SVG, HTML, ESC/POS, and a web component.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "tally": "bin/tally.js"
+  },
+  "exports": {
+    ".": "./src/receipt.js",
+    "./element": "./src/element.js",
+    "./barcode": "./src/barcode.js"
+  },
+  "files": [
+    "src",
+    "bin",
+    "mcp",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test"
+  }
+}
