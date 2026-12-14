@@ -234,7 +234,6 @@ export const STYLES = `
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
     font-size: min(.875rem, calc(100cqi / (var(--cols) * .62)));
     line-height: 1.5;
-    overflow-y: hidden;
     padding-bottom: .2rem;
   }
 
@@ -251,13 +250,16 @@ export const STYLES = `
     transition: opacity .12s linear, transform .18s cubic-bezier(.2, .9, .3, 1.35);
   }
 
-  /* The torn edge: tall white teeth, right under the last line, so the paper
-     clearly ends in a zigzag against whatever colour sits behind it. */
+  /* The torn edge: tall white teeth, hanging just below the paper box, so the
+     background clearly shows between them. */
   .torn {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100%;
+    height: .7rem;
+    margin: 0;
     display: block;
-    width: calc(100% + 1.8rem);
-    height: .6rem;
-    margin: 0 -.9rem;
     color: var(--tally-paper);
   }
 
@@ -291,7 +293,6 @@ export const STYLES = `
   @media (max-width: 24rem) {
     .machine { padding: .8rem .7rem .5rem; }
     .paper { padding-left: .6rem; padding-right: .6rem; }
-    .torn { width: calc(100% + 1.2rem); margin: 0 -.6rem; }
     .feet { padding: 0 .8rem; }
     .feed { width: 3.2rem; height: 3.2rem; }
     .nameplate { font-size: 1rem; }
