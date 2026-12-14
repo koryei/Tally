@@ -41,6 +41,17 @@ const tearButton = document.getElementById('tear');
 const saveButton = document.getElementById('save');
 const paperButton = document.getElementById('paper');
 
+// Five lines to start with, so the first receipt is a full one.
+const START_LINES = [
+  'Flat white 3.40',
+  'Croissant 2.80',
+  'Oat milk 0.50',
+  'Banana bread 4.20',
+  'Extra shot 0.80',
+].join('\n');
+
+if (linesInput && !linesInput.value.trim()) linesInput.value = START_LINES;
+
 function readEditor() {
   const items = linesInput.value
     .split('\n')
