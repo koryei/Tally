@@ -1,0 +1,102 @@
+[
+ {
+  "file": "assets/ad-public.jpg",
+  "media": "image",
+  "ref": "commons:150064716",
+  "title": "Burroughs Adding Machines ad 1926-10",
+  "creator": "Burroughs Corporation",
+  "creatorUrl": null,
+  "date": "1926-10",
+  "license": "public domain",
+  "licenseCode": "pd",
+  "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+  "creditRequired": false,
+  "page": "https://commons.wikimedia.org/wiki/File:Burroughs_Adding_Machines_ad_1926-10.png",
+  "via": "Wikimedia Commons",
+  "credit": "\"Burroughs Adding Machines ad 1926-10\" by Burroughs Corporation, public domain, via Wikimedia Commons",
+  "notes": [
+   "resized, greyscale"
+  ],
+  "saved": "2026-12-14T01:37:35.953Z"
+ },
+ {
+  "file": "assets/ad-portability.jpg",
+  "media": "image",
+  "ref": "commons:150064714",
+  "title": "Burroughs Adding Machines ad 1926-07",
+  "creator": "Burroughs Corporation",
+  "creatorUrl": null,
+  "date": "1926-07",
+  "license": "public domain",
+  "licenseCode": "pd",
+  "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+  "creditRequired": false,
+  "page": "https://commons.wikimedia.org/wiki/File:Burroughs_Adding_Machines_ad_1926-07.png",
+  "via": "Wikimedia Commons",
+  "credit": "\"Burroughs Adding Machines ad 1926-07\" by Burroughs Corporation, public domain, via Wikimedia Commons",
+  "notes": [
+   "resized, greyscale"
+  ],
+  "saved": "2026-12-14T01:37:36.869Z"
+ },
+ {
+  "file": "assets/machine-tokyo.jpg",
+  "media": "image",
+  "ref": "commons:47964986",
+  "title": "Burroughs adding machine - Ridai Museum of Modern Science, Tokyo - DSC07540",
+  "creator": "Daderot",
+  "creatorUrl": null,
+  "date": "2015-02-20",
+  "license": "CC0",
+  "licenseCode": "cc0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "creditRequired": false,
+  "page": "https://commons.wikimedia.org/wiki/File:Burroughs_adding_machine_-_Ridai_Museum_of_Modern_Science,_Tokyo_-_DSC07540.JPG",
+  "via": "Wikimedia Commons",
+  "credit": "\"Burroughs adding machine - Ridai Museum of Modern Science, Tokyo - DSC07540\" by Daderot, CC0, via Wikimedia Commons",
+  "notes": [
+   "cropped and resized"
+  ],
+  "saved": "2026-12-14T01:37:38.417Z"
+ },
+ {
+  "file": "assets/machine-1912.jpg",
+  "media": "image",
+  "ref": "openverse:3c87567f-bc0c-4f86-b29d-1f38d42ca972",
+  "title": "Burroughs Adding and Listing machine 1912 at CHM",
+  "creator": "Tomwsulcer",
+  "creatorUrl": "https://commons.wikimedia.org/w/index.php?title=User:Tomwsulcer&action=edit&redlink=1",
+  "date": null,
+  "license": "CC0",
+  "licenseCode": "cc0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en/",
+  "creditRequired": false,
+  "page": "https://commons.wikimedia.org/w/index.php?curid=46063679",
+  "via": "Wikimedia Commons",
+  "credit": "\"Burroughs Adding and Listing machine 1912 at CHM\" by Tomwsulcer, CC0, via Wikimedia Commons",
+  "notes": [
+   "cropped and resized"
+  ],
+  "saved": "2026-12-14T01:37:39.448Z"
+ },
+ {
+  "file": "assets/registers.jpg",
+  "media": "image",
+  "ref": "openverse:9da6cae3-7197-41bf-999b-7a23c1f9b575",
+  "title": "Antique Cash Register Collection (51838651448)",
+  "creator": "Eric Friedebach",
+  "creatorUrl": "https://www.flickr.com/people/146295701@N02",
+  "date": null,
+  "license": "CC BY 2.0",
+  "licenseCode": "by",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+  "creditRequired": true,
+  "page": "https://commons.wikimedia.org/w/index.php?curid=132297063",
+  "via": "Wikimedia Commons",
+  "credit": "\"Antique Cash Register Collection (51838651448)\" by Eric Friedebach, CC BY 2.0, via Wikimedia Commons",
+  "notes": [
+   "resized"
+  ],
+  "saved": "2026-12-14T01:37:40.206Z"
+ }
+]
