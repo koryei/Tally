@@ -43,8 +43,11 @@ thank-you line or a date that was not asked for.
 }
 ```
 
-`price` is the price of one; a line shows `qty × price`. Items without a price
-print just their name, so a to-do list is also a receipt. Limits: 500 items,
+`price` is the price of one. With a quantity of 1 the name and the price share
+one line (`Croissant` on the left, `$2.80` on the right); with a larger quantity
+the name is followed by a `2 x $3.40` line carrying the line total. The final
+line is labelled `TOTAL`, label on the left and amount on the right. Items
+without a price print just their name, so a to-do list is also a receipt. Limits: 500 items,
 2000 characters per string (20000 for `body`).
 
 ## Files and their jobs
@@ -54,6 +57,7 @@ print just their name, so a to-do list is also a receipt. Limits: 500 items,
 | `src/receipt.js` | Pure core for Node and browser: validate, lay out as fixed-width lines, `toText`, `toSVG`, `toHTML` (standalone page), `toEscPos` (Uint8Array) |
 | `src/barcode.js` | Code 128 (set B) as bar widths; used by SVG; ESC/POS uses the printer's own command |
 | `src/element.js` | Browser only: `<tally-receipt>` web component and `printReceipt(data, options)` |
+| `src/element-style.js` | The component's CSS, exported as the string `STYLES` |
 | `bin/tally.js` | `tally <file.json>` prints text; `--html`, `--svg`, `--send` ; `tally mcp` starts the server |
 | `mcp/server.js` | MCP server over stdio |
 | `test/*.test.js` | `node --test` |
@@ -115,11 +119,11 @@ the shape of everything: the printer's stage, the buttons and the bands.*
 Install lines to show:
 
 ```bash
-npm install github:koryei/tally
+npm install github:koryei/Tally
 ```
 
 ```json
-{ "mcpServers": { "tally": { "command": "npx", "args": ["-y", "github:koryei/tally", "mcp"] } } }
+{ "mcpServers": { "tally": { "command": "npx", "args": ["-y", "github:koryei/Tally", "mcp"] } } }
 ```
 
 ## Exact contract (the gate tests in `gates/` check these)

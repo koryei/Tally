@@ -30,24 +30,41 @@ head `clamp(2rem,1.3rem+3.2vw,4rem)`, and the hero `clamp(52px,5.2vw,80px)`.
 
 1. **First screen.** Plain nav row: wordmark left (a tally mark, four strokes
    and a slash, drawn in SVG, plus "Tally"), a few links right. Upper left: the
-   one `h1`, two lines at most, saying what it does; one sentence; one button.
-   From 42% down, columns 5 to 12, a flat cobalt stage bleeding off the right
-   and bottom, its top-left corner cut with the torn edge. On it, working: a
-   small editor (title and lines of items) and the printer that feeds out
-   exactly what was typed. On a phone: headline, sentence, button, then the
-   stage full width with editor above printer.
-2. **What you can print.** A list of five real uses (coffee order, agent run
-   summary, shopping list, split bill, day's commits). Choosing one swaps the
-   receipt shown on a large torn-edge shape, with one fact beside it.
-3. **How it works.** Four flat fields side by side, the same receipt further
-   along in each: written, sent, printing, torn off. Stacked on a phone.
-4. **What is inside.** A mosaic of filled tiles, each a big close crop of one
-   real part: feed button, barcode, width switch 58/80 mm, ESC/POS, reduced
-   motion, no dependencies. No empty cells.
-5. **Start.** A full cobalt field: left a two-to-four word closing line and one
-   sentence; right a panel with the install command and the MCP settings, each
-   with a working copy button.
-6. **Footer.** "TALLY" built huge from solid blocks, links below.
+   one `h1`, two lines at most; one sentence; one button. A flat cobalt stage
+   fills the right side **down to the bottom of the first screen** (no empty
+   grey block under it), its top-left corner cut with the torn edge. On it,
+   working: a small editor and a big printer that feeds out exactly what was
+   typed. The whole receipt is visible, prices and total included. On a phone:
+   headline, sentence, button, then the stage full width, editor above printer.
+2. **What you can print.** Five real uses. Choosing one swaps the receipt shown
+   on a large torn-edge shape, with one fact beside it.
+3. **Picture band.** `assets/registers.jpg` edge to edge, with one line of large
+   type on a flat cobalt slab overlapping its lower edge.
+4. **How it works.** `assets/machine-tokyo.jpg` tall on one side; the four
+   stages (written, sent, printing, torn off) stacked on the other, the same
+   receipt further along in each.
+5. **What is inside.** A mosaic with no empty cells: the two 1926 adverts
+   (`assets/ad-public.jpg`, `assets/ad-portability.jpg`) shown whole as tall
+   tiles, and filled tiles for the real parts: feed button, barcode, printer
+   bytes, no dependencies.
+6. **Start.** A full cobalt field: a short closing line, one sentence, the
+   install command and MCP settings with copy buttons, and
+   `assets/machine-1912.jpg` large beside them.
+7. **Footer.** "TALLY" built huge from solid blocks, links, and the picture
+   credits.
+
+## Pictures
+
+| File | Size | What it shows |
+|---|---|---|
+| `assets/registers.jpg` | 1400 x 933 | a shop shelf of ornate silver cash registers |
+| `assets/machine-tokyo.jpg` | 800 x 1036 | a black Burroughs adding machine with its paper carriage, behind museum glass |
+| `assets/machine-1912.jpg` | 800 x 1060 | a 1912 Burroughs adding and listing machine, close up on its keys |
+| `assets/ad-public.jpg` | 900 x 1238 | a 1926 advert: "The public was waiting for the Burroughs Portable Adding Machine", $100 |
+| `assets/ad-portability.jpg` | 900 x 1260 | a 1926 advert: "Portability Plus", the $100 portable adding machine |
+
+Credits are recorded in `assets/credits.json` and must show on the page. The
+photograph of the registers is CC BY 2.0, so its credit is required by law.
 
 ## Rules
 
@@ -64,6 +81,6 @@ head `clamp(2rem,1.3rem+3.2vw,4rem)`, and the hero `clamp(52px,5.2vw,80px)`.
 - Motion uses transform and opacity; parts of each section enter in a short
   stagger; with reduced motion nothing travels and nothing is hidden. Content is
   never hidden when the script fails.
-- Pictures are the product's own receipts and interface. No invented customers,
-  numbers or praise.
+- Pictures are the product's own receipts and interface plus the files in
+  `assets/`. No invented customers, numbers or praise.
 - Works at 390, 768 and 1440 pixels wide with no sideways scrolling.
