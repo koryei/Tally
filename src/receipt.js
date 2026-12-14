@@ -218,59 +218,75 @@ const center = (line, width) => {
 };
 const right = (line, width) => ' '.repeat(Math.max(0, width - len(line))) + line;
 
+// A label on the left and an amount on the right, like a shop receipt. When
+// the paper is too narrow for both, the amount goes on the next line.
+function add(label, amount, lines, w) {
+  if (len(label) + 1 + len(amount) <= w) lines.push(label + ' '.repeat(w - len(label) - len(amount)) + amount);
+  else { lines.push(fit(label, w)); lines.push(right(amount, w)); }
+}
+
 // The receipt body as fixed-width lines, without the barcode (each output
 // format draws that differently: text, bars, or the printer's command).
 function bodyLines(n) {
   const w = n.width;
   const lines = [];
-  const add = (line = '') => lines.push(fit(line, w));
+  const addLine = (line = '') => lines.push(fit(line, w));
 
-  for (const line of wrap(n.title, w)) add(center(line, w));
-  if (n.subtitle) for (const line of wrap(n.subtitle, w)) add(center(line, w));
+  for (const line of wrap(n.title, w)) addLine(center(line, w));
+  if (n.subtitle) for (const line of wrap(n.subtitle, w)) addLine(center(line, w));
   for (const [label, value] of n.meta) {
-    if (len(label) + 1 + len(value) <= w) add(label + ' '.repeat(w - len(label) - len(value)) + value);
-    else for (const line of wrap(`${label} ${value}`, w)) add(line);
+    if (len(label) + 1 + len(value) <= w) addLine(label + ' '.repeat(w - len(label) - len(value)) + value);
+    else for (const line of wrap(`${label} ${value}`, w)) addLine(line);
   }
-  if (n.date) add(center(n.date, w));
+  if (n.date) addLine(center(n.date, w));
 
   const hasBody = n.items.length || n.body || n.totals.length || n.showTotal || n.footer;
-  if (hasBody) add('-'.repeat(w));
+  if (hasBody) addLine('-'.repeat(w));
 
   for (const item of n.items) {
-    for (const line of wrap(item.name, w)) add(line);
-    if (item.price !== undefined) {
-      const unit = Math.round(item.price * 100);
-      const left = `${item.qty} x ${money(unit, n.currency)}`;
-      const total = money(unit * item.qty, n.currency);
-      if (len(left) + 1 + len(total) <= w) add(left + ' '.repeat(w - len(left) - len(total)) + total);
-      else { add(left); add(right(total, w)); }
+    if (item.price !== undefined && item.qty === 1) {
+      // One of a thing: the name and the price share a line. A name too long
+      // for the paper wraps, and the price then sits on its own line.
+      const amount = money(Math.round(item.price * 100), n.currency);
+      if (len(item.name) + 1 + len(amount) <= w) {
+        addLine(item.name + ' '.repeat(w - len(item.name) - len(amount)) + amount);
+      } else {
+        for (const line of wrap(item.name, w)) addLine(line);
+        addLine(right(amount, w));
+      }
+    } else {
+      for (const line of wrap(item.name, w)) addLine(line);
+      if (item.price !== undefined) {
+        const unit = Math.round(item.price * 100);
+        const left = `${item.qty} x ${money(unit, n.currency)}`;
+        const total = money(unit * item.qty, n.currency);
+        if (len(left) + 1 + len(total) <= w) addLine(left + ' '.repeat(w - len(left) - len(total)) + total);
+        else { addLine(left); addLine(right(total, w)); }
+      }
     }
-    if (item.note) for (const line of wrap(item.note, w - 2)) add('  ' + line);
+    if (item.note) for (const line of wrap(item.note, w - 2)) addLine('  ' + line);
   }
 
   if (n.body) {
-    if (n.items.length) add('');
-    for (const line of wrap(n.body, w)) add(line);
+    if (n.items.length) addLine('');
+    for (const line of wrap(n.body, w)) addLine(line);
   }
 
   if (n.totals.length) {
-    add('-'.repeat(w));
+    addLine('-'.repeat(w));
     for (const [label, value] of n.totals) {
-      const amount = money(Math.round(value * 100), n.currency);
-      if (len(label) + 1 + len(amount) <= w) add(label + ' '.repeat(w - len(label) - len(amount)) + amount);
-      else { add(label); add(right(amount, w)); }
+      add(label, money(Math.round(value * 100), n.currency), lines, w);
     }
   }
 
   if (n.showTotal) {
-    const amount = money(n.totalCents, n.currency);
-    if (n.totals.length) add('='.repeat(w));
-    add(right(amount, w));
+    if (n.totals.length) addLine('='.repeat(w));
+    add('TOTAL', money(n.totalCents, n.currency), lines, w);
   }
 
   if (n.footer) {
-    add('');
-    for (const line of wrap(n.footer, w)) add(center(line, w));
+    addLine('');
+    for (const line of wrap(n.footer, w)) addLine(center(line, w));
   }
 
   // No trailing blank lines: a receipt ends where the writing ends.

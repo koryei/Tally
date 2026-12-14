@@ -31,11 +31,31 @@ test('items without a price still print their name', () => {
   assert.ok(t.includes('Buy milk'));
   assert.ok(t.includes('Call mum'));
   assert.ok(!t.includes('$'));
+  assert.ok(!t.includes('TOTAL'));
 });
 
 test('quantity multiplies the line price', () => {
   const t = toText({ title: 'x', items: [{ name: 'Pen', qty: 3, price: 1.5 }] });
   assert.ok(t.includes('$4.50'));
+  assert.match(t, /^3 x \$1\.50 +\$4\.50$/m);
+});
+
+test('the total line is labelled TOTAL on the left', () => {
+  const t = toText({ title: 'x', items: [{ name: 'Tea', price: 2 }], totals: [['Tax', 0.5]] });
+  assert.match(t, /^TOTAL +\$2\.50$/m);
+  assert.ok(!/^\s*\$2\.50$/m.test(t), 'never a bare amount');
+});
+
+test('a single item puts its name and price on one line', () => {
+  const t = toText({ title: 'x', items: [{ name: 'Croissant', price: 2.8 }] });
+  assert.match(t, /^Croissant +\$2\.80$/m);
+  assert.ok(!t.includes('1 x '));
+});
+
+test('a single item with a long name wraps, and the price still fits', () => {
+  const t = toText({ title: 'x', width: 32, items: [{ name: 'A very long item name that cannot fit beside the price', price: 2.8 }] });
+  for (const line of t.split('\n')) assert.ok([...line].length <= 32, line);
+  assert.ok(t.includes('$2.80'));
 });
 
 test('bad fields are named in the error', () => {
