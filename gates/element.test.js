@@ -27,3 +27,7 @@ test('the whole receipt shows: the type scales to the paper, nothing scrolls sid
   assert.ok(!/overflow-x:\s*(auto|scroll)/.test(src), 'no sideways scrolling');
   assert.match(src, /class="paper"[^>]*data-ui/);
 });
+test('the torn edge hangs under the paper, where the background shows between its teeth', () => {
+  assert.match(src, /\.torn\s*\{[^}]*position:\s*absolute[^}]*top:\s*100%/);
+  assert.ok(!/overflow-y:\s*hidden/.test(src), 'hiding one axis makes the other one scroll');
+});

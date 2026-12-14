@@ -39,3 +39,12 @@ test('no emoji, a favicon, and nothing hidden until scrolled to', () => {
   assert.ok(existsSync(new URL('../favicon.svg', import.meta.url)));
   assert.ok(!/\.enter[^{]*\{[^}]*opacity:\s*0/.test(css), 'sections must not start invisible');
 });
+test('sample receipts fit their paper, the mosaic has no holes, the printer is centred', () => {
+  const box = css.match(/\.uses-receipt\s*\{[^}]*\}/)?.[0] ?? '';
+  assert.match(box, /container-type:\s*inline-size/);
+  assert.ok(!/overflow-x/.test(box), 'no sideways scrolling');
+  assert.match(css, /\.uses-receipt \.paper-line\s*\{[^}]*cqi/);
+  assert.match(css, /\.mosaic\s*\{[^}]*repeat\(6,/);
+  assert.ok(!css.includes('"ad1 ad1'), 'the old area map is gone');
+  assert.match(css, /\.stage\s*\{[^}]*align-items:\s*center/);
+});
