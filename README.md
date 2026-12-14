@@ -1,0 +1,210 @@
+# Tally
+
+Turns what you write into a paper receipt: on screen, feeding out of a little
+animated printer, and on real thermal paper if you have a printer.
+
+Tally prints only what you give it. It never adds a cashier, a store name, a
+thank-you line or a date you did not ask for.
+
+Try it in the browser: **https://koryei.github.io/tally/**
+
+## What you can do with it
+
+- Put a **"Print receipt" button** in a web page, or drop in one web component.
+- Turn a JSON file into **text, an SVG, an HTML page or ESC/POS printer bytes**.
+- Let an **AI agent** hand you a short receipt: what it did, what it bought,
+  what is left to do.
+
+No build step, no dependencies, no framework. It is plain ES modules for the
+browser and for Node 20 or newer.
+
+## 60-second start
+
+### In a web page
+
+Install it:
+
+```bash
+npm install github:koryei/tally
+```
+
+Then import the element and put it on the page:
+
+```html
+<script type="module">
+  import "tally-receipt/element";
+
+  const receipt = document.querySelector("tally-receipt");
+  receipt.data = {
+    title: "Corner Cafe",
+    items: [
+      { name: "Flat white", qty: 2, price: 3.4, note: "oat milk" },
+      { name: "Almond croissant", price: 3.2 }
+    ]
+  };
+  receipt.print();          // feed it out of the printer
+</script>
+
+<tally-receipt></tally-receipt>
+```
+
+`<tally-receipt>` can also read its data from a JSON child, with no JavaScript
+of yours at all:
+
+```html
+<tally-receipt>
+  <script type="application/json">
+    { "title": "To do", "items": [{ "name": "Water the plants" }] }
+  </script>
+</tally-receipt>
+```
+
+The component has these methods, all callable from your own script:
+
+| Method | What it does |
+|---|---|
+| `el.print()` | feeds the paper out, line by line, like a thermal printer |
+| `el.tear()` | lifts the printed receipt off the printer |
+| `el.paperPrint()` | opens the browser print dialog with only the receipt, on a 58 mm or 80 mm page |
+| `el.savePNG()` | saves the receipt as an image |
+
+It fires a `tally:printed` event (with `detail.lines`) when the paper has
+finished feeding. Add the `sound` attribute for a quiet synthesised printer
+noise, which only ever plays after a click. Colours can be changed with CSS
+custom properties such as `--tally-accent` and `--tally-paper`.
+
+If you would rather not write the element yourself, `printReceipt(data)` makes
+one, fills it and prints it for you:
+
+```js
+import { printReceipt } from "tally-receipt/element";
+
+printReceipt({ title: "Shopping", items: [{ name: "Oat milk" }] });
+```
+
+### In Node
+
+Install it the same way, then write a receipt as JSON:
+
+```json
+{
+  "title": "Corner Cafe",
+  "subtitle": "12 Low Street",
+  "meta": [["Order", "42"], ["Table", "3"]],
+  "date": "2026-12-13 18:30",
+  "items": [{ "name": "Flat white", "qty": 2, "price": 3.4 }],
+  "totals": [["Tax", 0.54]],
+  "total": 7.34,
+  "footer": "See you tomorrow",
+  "barcode": "A-42"
+}
+```
+
+and print it:
+
+```bash
+tally receipt.json          # the receipt as text
+tally receipt.json --svg    # as an SVG drawing
+tally receipt.json --html   # as a standalone HTML page
+tally receipt.json --send   # also send it to a real printer (see below)
+```
+
+From a checkout of this repository the same command is
+`node bin/tally.js receipt.json`.
+
+Inside your own code, everything is a plain function:
+
+```js
+import { toText, toSVG, toHTML, toEscPos, normalize } from "tally-receipt";
+
+console.log(toText({ title: "Corner Cafe", items: [{ name: "Flat white", price: 3.4 }] }));
+
+const bytes = toEscPos({ title: "Hello" }); // a Uint8Array for a thermal printer
+```
+
+`normalize(data)` checks a receipt and fills in the defaults; the other three
+print it. All of them throw an `Error` whose message names the field to fix,
+like `items[0].price: must be a number, 0 or more`.
+
+### For an AI agent (MCP)
+
+Tally speaks the Model Context Protocol over stdio, so an agent can hand you a
+receipt with one tool call. Add it to your MCP settings:
+
+```json
+{ "mcpServers": { "tally": { "command": "npx", "args": ["-y", "github:koryei/tally", "mcp"] } } }
+```
+
+(from a checkout, use `"command": "node", "args": ["mcp/server.js"]`)
+
+The server offers one tool, `print_receipt`, which takes a receipt (the same
+fields as below) plus `send: true` if you want it on paper. It replies with the
+receipt as text, and saves an HTML copy in `TALLY_OUT` (by default a `tally`
+folder inside the system temp folder) so you can look at it later.
+
+## The fields
+
+Only `title` is required. Everything else is optional.
+
+| Field | What it is |
+|---|---|
+| `title` | the heading, e.g. a shop or a task name |
+| `subtitle` | a second line under the title |
+| `meta` | small `[label, value]` lines, like `[["Order", "42"]]` |
+| `date` | printed exactly as given, e.g. `"2026-12-13 18:30"` |
+| `items` | lines of the receipt: `{ name, qty, price, note }` |
+| `body` | free text; new lines are kept and long lines wrap |
+| `totals` | extra `[label, amount]` lines added to the total, like `[["Tax", 0.54]]` |
+| `total` | the total; worked out from the prices when you leave it out |
+| `currency` | three-letter ISO code, default `USD` |
+| `footer` | a line at the bottom |
+| `barcode` | text drawn as a real Code 128 barcode |
+| `width` | characters per line: `32` (58 mm paper), `42` or `48` (80 mm paper) |
+
+`price` is the price of one, so a line shows `qty x price` and its total. Leave
+the price out and the item prints just its name, which is how a to-do list
+becomes a receipt too. Limits are 500 items, 2000 characters per string and
+20000 for `body`.
+
+Money is added in whole cents, so `2 x 3.40` plus `0.54` is exactly `7.34` and
+never `7.340000000000001`.
+
+## Printing on a real thermal printer
+
+The printer's address is always set by you, in an environment variable, never
+by the receipt and never by an agent:
+
+```bash
+export TALLY_PRINTER=192.168.1.50       # port 9100 is assumed
+export TALLY_PRINTER=192.168.1.50:9100  # or name the port
+
+tally receipt.json --send
+```
+
+With `TALLY_PRINTER` set, an agent's `print_receipt` call with `send: true` will
+also print on that printer. Without it, the agent is told to ask you to set
+`TALLY_PRINTER` first. The agent can never choose a host, and it can never
+choose where the HTML copy is written either.
+
+## Safety notes
+
+- **Every string you pass in is treated as untrusted.** It is escaped in HTML
+  and SVG, and control characters are stripped before anything reaches a
+  printer, so text cannot smuggle printer commands.
+- **Barcodes are printable ASCII only**, because that is all Code 128 set B can
+  encode; anything else is refused with a clear message.
+- **The printer address and output folder come from your environment**
+  (`TALLY_PRINTER`, `TALLY_OUT`), so a receipt from an agent cannot be sent
+  somewhere you did not choose.
+- **No dependencies at all**, so there is no third-party code to trust.
+
+## How it was built
+
+Tally was written from `SPEC.md` by Atrui agents running SubQ Savant 1.4, with
+Claude Code directing the work and checking the result against the spec and its
+tests. The spec is in the repository, so you can compare what it asks for with
+what the code does.
+
+## License
+
+Apache 2.0. See `LICENSE`.
