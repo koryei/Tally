@@ -10,6 +10,14 @@ test('text holds what was written, and the right total', () => {
   const t = toText(cafe);
   for (const s of ['Corner Cafe', 'Flat white', 'oat milk', 'Tax', 'See you', '7.34']) assert.ok(t.includes(s), s);
 });
+test('the total is labelled, and a single item fits on one line', () => {
+  const t = toText({ title: 'x', items: [{ name: 'Croissant', price: 2.8 }, { name: 'Flat white', qty: 2, price: 3.4 }] });
+  assert.match(t, /^TOTAL +\$9\.60$/m);
+  assert.match(t, /^Croissant +\$2\.80$/m);
+  assert.match(t, /^2 x \$3\.40 +\$6\.80$/m);
+  assert.ok(!t.includes('1 x '));
+  assert.ok(!toText({ title: 'x', items: [{ name: 'milk' }] }).includes('TOTAL'));
+});
 test('no line is wider than the paper', () => {
   for (const width of [32, 42, 48]) {
     const t = toText({ ...cafe, width, body: 'word '.repeat(60) + 'x'.repeat(120), meta: [['A very long label indeed', 'and a very long value too']] });
