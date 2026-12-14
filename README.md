@@ -6,7 +6,7 @@ animated printer, and on real thermal paper if you have a printer.
 Tally prints only what you give it. It never adds a cashier, a store name, a
 thank-you line or a date you did not ask for.
 
-Try it in the browser: **https://koryei.github.io/tally/**
+Try it in the browser: **https://koryei.github.io/Tally/**
 
 ## What you can do with it
 
@@ -25,7 +25,7 @@ browser and for Node 20 or newer.
 Install it:
 
 ```bash
-npm install github:koryei/tally
+npm install github:koryei/Tally
 ```
 
 Then import the element and put it on the page:
@@ -88,19 +88,18 @@ Install it the same way, then write a receipt as JSON:
 
 ```json
 {
-  "title": "Corner Cafe",
+  "title": "Tally Depot",
   "subtitle": "12 Low Street",
   "meta": [["Order", "42"], ["Table", "3"]],
   "date": "2026-12-13 18:30",
-  "items": [{ "name": "Flat white", "qty": 2, "price": 3.4 }],
+  "items": [{ "name": "Desk lamp", "qty": 1, "price": 128 }],
   "totals": [["Tax", 0.54]],
-  "total": 7.34,
   "footer": "See you tomorrow",
   "barcode": "A-42"
 }
 ```
 
-and print it:
+Then print it:
 
 ```bash
 tally receipt.json          # the receipt as text
@@ -117,14 +116,30 @@ Inside your own code, everything is a plain function:
 ```js
 import { toText, toSVG, toHTML, toEscPos, normalize } from "tally-receipt";
 
-console.log(toText({ title: "Corner Cafe", items: [{ name: "Flat white", price: 3.4 }] }));
+console.log(toText({
+  title: "Tally Depot",
+  width: 32,
+  items: [{ name: "Desk lamp", price: 128 }]
+}));
 
 const bytes = toEscPos({ title: "Hello" }); // a Uint8Array for a thermal printer
 ```
 
-`normalize(data)` checks a receipt and fills in the defaults; the other three
-print it. All of them throw an `Error` whose message names the field to fix,
-like `items[0].price: must be a number, 0 or more`.
+It prints:
+
+```
+          Tally Depot
+--------------------------------
+Desk lamp                $128.00
+TOTAL                    $128.00
+```
+
+One of a thing keeps its name and price on one line, and the last line is
+always labelled `TOTAL`.
+
+`normalize(data)` checks a receipt and fills in the defaults; the other
+functions print it. All of them throw an `Error` whose message names the field
+to fix, like `items[0].price: must be a number, 0 or more`.
 
 ### For an AI agent (MCP)
 
@@ -132,10 +147,10 @@ Tally speaks the Model Context Protocol over stdio, so an agent can hand you a
 receipt with one tool call. Add it to your MCP settings:
 
 ```json
-{ "mcpServers": { "tally": { "command": "npx", "args": ["-y", "github:koryei/tally", "mcp"] } } }
+{ "mcpServers": { "tally": { "command": "npx", "args": ["-y", "github:koryei/Tally", "mcp"] } } }
 ```
 
-(from a checkout, use `"command": "node", "args": ["mcp/server.js"]`)
+(From a checkout, use `"command": "node", "args": ["mcp/server.js"]`.)
 
 The server offers one tool, `print_receipt`, which takes a receipt (the same
 fields as below) plus `send: true` if you want it on paper. It replies with the
@@ -161,7 +176,8 @@ Only `title` is required. Everything else is optional.
 | `barcode` | text drawn as a real Code 128 barcode |
 | `width` | characters per line: `32` (58 mm paper), `42` or `48` (80 mm paper) |
 
-`price` is the price of one, so a line shows `qty x price` and its total. Leave
+`price` is the price of one. One of a thing puts its name and its price on the
+same line; more than one adds a `2 x $3.40` line carrying the line total. Leave
 the price out and the item prints just its name, which is how a to-do list
 becomes a receipt too. Limits are 500 items, 2000 characters per string and
 20000 for `body`.
