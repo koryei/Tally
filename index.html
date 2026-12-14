@@ -58,9 +58,11 @@
           </label>
           <label class="field">
             <span class="field-label">Lines, one per item</span>
-            <textarea id="lines" name="lines" rows="4">Flat white 3.40
+            <textarea id="lines" name="lines" rows="6">Flat white 3.40
 Croissant 2.80
-Oat milk 0.50</textarea>
+Oat milk 0.50
+Banana bread 4.20
+Extra shot 0.80</textarea>
           </label>
           <div class="editor-actions">
             <button class="button button-on-accent" id="print" type="submit">Print receipt</button>
@@ -149,13 +151,19 @@ torn off the roll</span>
   </section>
 
   <!-- 5. What is inside: a mosaic with no empty cells. Two tall adverts shown
-       whole, and filled tiles for the real parts. -->
+       whole, and filled tiles for the real parts. The adverts come first so
+       every row of the grid is full at every width. -->
   <section class="section inside" id="inside">
     <h2 class="head">What is inside</h2>
     <div class="mosaic">
       <figure class="mosaic-tile tile-ad tile-ad1">
         <img src="assets/ad-public.jpg" width="900" height="1238" loading="lazy" decoding="async" alt="A 1926 Burroughs advert headed The public was waiting for the Burroughs Portable Adding Machine, priced at one hundred dollars">
         <figcaption class="caption">1926: the portable adding machine, for a hundred dollars.</figcaption>
+      </figure>
+
+      <figure class="mosaic-tile tile-ad tile-ad2">
+        <img src="assets/ad-portability.jpg" width="900" height="1260" loading="lazy" decoding="async" alt="A 1926 Burroughs advert headed Portability Plus, showing a small portable adding machine">
+        <figcaption class="caption">1926: portability plus, the machine you could carry.</figcaption>
       </figure>
 
       <div class="mosaic-tile tile-feed">
@@ -175,11 +183,6 @@ torn off the roll</span>
         <h3>Calm by default</h3>
         <p>With reduced motion the paper simply appears. Nothing travels, nothing is hidden.</p>
       </div>
-
-      <figure class="mosaic-tile tile-ad tile-ad2">
-        <img src="assets/ad-portability.jpg" width="900" height="1260" loading="lazy" decoding="async" alt="A 1926 Burroughs advert headed Portability Plus, showing a small portable adding machine">
-        <figcaption class="caption">1926: portability plus, the machine you could carry.</figcaption>
-      </figure>
 
       <div class="mosaic-tile tile-width">
         <span class="tile-art width-art" data-ui aria-hidden="true">58 mm · 80 mm</span>

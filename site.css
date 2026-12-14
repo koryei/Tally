@@ -220,10 +220,12 @@ h1 {
 }
 
 /* The stage: a flat cobalt field, its top-left corner cut with the torn
-   edge. On it, the editor and the printer, working. */
+   edge. On it, the editor and the printer, working. The content sits in
+   the middle of the field, so the printer is not stranded at the top. */
 .stage {
   position: relative;
   display: flex;
+  align-items: center;
   padding: clamp(24px, 4vw, 48px) clamp(20px, 3vw, 40px) clamp(36px, 5vw, 64px);
   background: var(--accent);
   color: var(--on-accent);
@@ -355,34 +357,45 @@ h1 {
 .pick:active { transform: translateY(1px); }
 .pick[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 
+/* One column at every width: the receipt gets the whole torn shape and the
+   fact goes below it, centred. */
 .uses-stage {
   --torn: 12px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
   gap: clamp(16px, 3vw, 32px);
   padding: clamp(20px, 4vw, 48px);
   background: var(--surface);
-  align-items: start;
   min-width: 0;
 }
 
-/* A receipt is real product interface, so it keeps a monospace face. */
+/* A receipt is real product interface, so it keeps a monospace face.
+   It is a white sheet of paper: the lines never wrap, and the type shrinks
+   to fit the sheet's own width (cqi) instead of pushing it sideways. */
 .uses-receipt {
   font-family: var(--mono); /* taste-skill-ignore */
-  font-size: var(--body);
-  line-height: 1.5;
-  white-space: pre;
-  overflow-x: auto;
-  padding-bottom: .5rem;
+  background: var(--paper);
+  padding: 24px;
+  width: min(100%, 32rem);
+  justify-self: center;
+  container-type: inline-size;
   min-height: 12rem;
   color: var(--ink);
 }
 
-.uses-receipt .paper-line { display: block; }
+.uses-receipt .paper-line {
+  display: block;
+  white-space: pre;
+  font-size: min(1rem, calc(100cqi / 26.5));
+  line-height: 1.5;
+}
 
 .uses-fact {
   font-size: var(--body);
   max-width: 30ch;
-  align-self: end;
+  text-align: center;
+  justify-self: center;
 }
 
 /* ---------- 3. picture band ---------- */
@@ -488,15 +501,19 @@ h1 {
   max-width: 34ch;
 }
 
-/* ---------- 5. what is inside ---------- */
+/* ---------- 5. what is inside ----------
+   Six equal columns. Every tile spans six (one per row) on a phone, three
+   from 720px (two per row) and two from 980px (three per row); the adverts
+   span three, so every row is filled exactly. */
 
 .mosaic {
   display: grid;
-  gap: clamp(12px, 1.6vw, 18px);
-  grid-auto-flow: dense;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 16px;
 }
 
 .mosaic-tile {
+  grid-column: span 6;
   display: grid;
   gap: .5rem;
   align-content: start;
@@ -510,8 +527,9 @@ h1 {
 .mosaic-tile h3 { font-size: var(--lead); letter-spacing: -.02em; }
 .mosaic-tile p { font-size: var(--body); color: var(--ink); max-width: 36ch; }
 
-/* The 1926 adverts are shown whole, as tall tiles, never cropped away. */
+/* The 1926 adverts are shown whole, never cropped or stretched. */
 .tile-ad {
+  grid-column: span 3;
   padding: 0;
   background: var(--paper);
   align-content: center;
@@ -709,7 +727,7 @@ h1 {
 /* ---------- footer ---------- */
 
 .footer {
-  padding: clamp(48px, 8vw, 96px) var(--margin) clamp(24px, 4vw, 40px);
+  padding: 32px var(--margin) clamp(24px, 4vw, 40px);
   overflow: hidden;
 }
 
@@ -794,6 +812,14 @@ h1 {
   .enter { transform: none; }
 }
 
+/* ---------- narrower screens ----------
+   On a phone the four section links no longer fit on the nav row, so they
+   are hidden and the wordmark stands alone. */
+
+@media (max-width: 719px) {
+  .nav-links { display: none; }
+}
+
 /* ---------- wider screens ---------- */
 
 @media (min-width: 720px) {
@@ -802,13 +828,11 @@ h1 {
   .uses-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); }
   .uses-picks { flex-direction: column; align-items: stretch; }
   .pick { text-align: left; width: 100%; }
-  .uses-stage { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
 
   .how-body { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
   .how-figure { position: sticky; top: 1.5rem; }
 
-  .mosaic { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .tile-ad1, .tile-ad2 { grid-row: span 2; }
+  .mosaic-tile { grid-column: span 3; }
 
   .start-field {
     grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
@@ -841,33 +865,11 @@ h1 {
   }
   .editor { padding: 1.25rem; }
 
-  .tile-ad { grid-template-rows: minmax(0, 1fr) auto; }
-  .tile-ad img { height: 100%; }
-
   .step:nth-child(odd) { margin-right: clamp(0px, 10vw, 96px); }
   .step:nth-child(even) { margin-left: clamp(0px, 10vw, 96px); }
 
-  /* No empty cells: a mosaic of different shapes, packed exactly. */
-  .mosaic {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    grid-template-areas:
-      "ad1 ad1 feed feed"
-      "ad1 ad1 barcode barcode"
-      "motion width ad2 ad2"
-      "escpos escpos ad2 ad2"
-      "deps deps deps deps";
-  }
-  .tile-ad1 { grid-area: ad1; }
-  .tile-feed { grid-area: feed; }
-  .tile-barcode { grid-area: barcode; }
-  .tile-motion { grid-area: motion; }
-  .tile-width { grid-area: width; }
-  .tile-ad2 { grid-area: ad2; }
-  .tile-escpos { grid-area: escpos; }
-  .tile-deps { grid-area: deps; }
-  .tile-ad1, .tile-ad2 { grid-row: auto; }
-  .tile-deps { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 1.5rem; }
-  .tile-deps .tile-art { margin-bottom: 0; min-height: 0; }
+  .mosaic-tile { grid-column: span 2; }
+  .tile-ad { grid-column: span 3; }
 
   .start-field {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
