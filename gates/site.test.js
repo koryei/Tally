@@ -48,3 +48,37 @@ test('sample receipts fit their paper, the mosaic has no holes, the printer is c
   assert.ok(!css.includes('"ad1 ad1'), 'the old area map is gone');
   assert.match(css, /\.stage\s*\{[^}]*align-items:\s*center/);
 });
+// Everything outside "@media (hover: hover) { ... }", found by counting braces.
+const outsideHover = (text) => {
+  let out = '', i = 0;
+  for (;;) {
+    const at = text.indexOf('@media (hover: hover)', i);
+    if (at < 0) return out + text.slice(i);
+    out += text.slice(i, at);
+    let depth = 0, j = text.indexOf('{', at);
+    do { if (text[j] === '{') depth++; else if (text[j] === '}') depth--; j++; } while (depth > 0 && j < text.length);
+    i = j;
+  }
+};
+test('keyboard focus is visible on the torn buttons, whose clip-path cuts an outside ring', () => {
+  const rule = css.match(/\.button:focus-visible,\s*\.pick:focus-visible,\s*\.copy:focus-visible\s*\{[^}]*\}/)?.[0] ?? '';
+  assert.match(rule, /outline:\s*3px solid currentColor/);
+  assert.match(rule, /outline-offset:\s*-\d/);
+});
+test('phones get the narrow roll, so the receipt stays readable', () => {
+  assert.match(js, /matchMedia\([^)]*max-width/);
+  assert.match(js, /\b32\b/);
+  assert.match(js, /setProperty\(\s*'--cols'/);
+  assert.match(css, /var\(--cols/);
+});
+test('words say what the controls do', () => {
+  for (const s of ['>See examples<', '>Print on paper<', 'aria-label="Copy install command"', 'aria-label="Copy MCP settings"', 'One item per line, price last', 'role="img" aria-label="Tally"']) assert.ok(html.includes(s), s);
+  assert.match(html, /<input id="shop"[^>]*\srequired/);
+  assert.match(js, /addEventListener\(\s*'submit'/);
+  assert.ok(!js.includes("'Untitled'"), 'never invent a title');
+});
+test('touch screens do not get stuck hovers, and text is set with care', () => {
+  assert.ok(!outsideHover(css).includes(':hover'));
+  assert.match(css, /text-wrap:\s*pretty/);
+  assert.match(css, /-webkit-font-smoothing:\s*antialiased/);
+});
