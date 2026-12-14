@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tally: print a receipt from anything you write</title>
+<meta name="description" content="Tally turns what you write into a paper receipt: on screen, feeding out of a printer, and on real paper. A function, a web component, one MCP tool.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="site.css">
+<script type="module" src="site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+
+<header class="nav">
+  <a class="wordmark" href="#top" aria-label="Tally, home">
+    <svg class="tally-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+      <g stroke="currentColor" stroke-width="3.4" stroke-linecap="square">
+        <path d="M5 6 L5 26"/>
+        <path d="M11 6 L11 26"/>
+        <path d="M17 6 L17 26"/>
+        <path d="M23 6 L23 26"/>
+        <path d="M2 24 L27 5"/>
+      </g>
+    </svg>
+    <span class="wordmark-text">Tally</span>
+  </a>
+  <nav class="nav-links" aria-label="Sections">
+    <a href="#uses">What you can print</a>
+    <a href="#how">How it works</a>
+    <a href="#inside">What is inside</a>
+    <a href="#start">Start</a>
+  </nav>
+</header>
+
+<main id="main">
+
+  <!-- 1. First screen: headline, one sentence, one button, then the stage
+       with the editor and the working printer on it. -->
+  <section class="hero" id="top">
+    <div class="hero-copy">
+      <h1>Write it, print&nbsp;it.</h1>
+      <p class="lead">Tally turns what you write into a paper receipt: on screen, feeding out of a little printer, and on real paper if you want.</p>
+      <p class="hero-actions">
+        <a class="button" href="#uses">Show me what it prints</a>
+      </p>
+    </div>
+
+    <div class="stage">
+      <div class="stage-inner">
+        <form class="editor" id="editor" autocomplete="off">
+          <label class="field">
+            <span class="field-label">Top line</span>
+            <input id="shop" name="shop" type="text" value="Corner Cafe" maxlength="60">
+          </label>
+          <label class="field">
+            <span class="field-label">Lines, one per item</span>
+            <textarea id="lines" name="lines" rows="4">Flat white 3.40
+Croissant 2.80
+Oat milk 0.50</textarea>
+          </label>
+          <div class="editor-actions">
+            <button class="button button-on-accent" id="print" type="submit">Print receipt</button>
+            <button class="button button-quiet" id="tear" type="button" disabled>Tear it off</button>
+            <button class="button button-quiet" id="save" type="button" disabled>Save PNG</button>
+            <button class="button button-quiet" id="paper" type="button" disabled>Paper print</button>
+          </div>
+        </form>
+
+        <div class="printer">
+          <tally-receipt id="demo"></tally-receipt>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. What you can print: pick one, the receipt swaps on a big torn shape. -->
+  <section class="section uses" id="uses">
+    <h2 class="head">Five things you could print</h2>
+    <div class="uses-body">
+      <div class="uses-picks" role="group" aria-label="Examples">
+        <button class="pick" type="button" aria-pressed="true" data-example="coffee">Coffee order</button>
+        <button class="pick" type="button" aria-pressed="false" data-example="agent">Agent run</button>
+        <button class="pick" type="button" aria-pressed="false" data-example="shopping">Shopping list</button>
+        <button class="pick" type="button" aria-pressed="false" data-example="split">Split bill</button>
+        <button class="pick" type="button" aria-pressed="false" data-example="commits">Day of commits</button>
+      </div>
+
+      <div class="uses-stage torn-box">
+        <div class="uses-receipt" data-ui id="example-receipt" aria-live="polite"></div>
+        <p class="uses-fact" id="example-fact"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. How it works: four flat fields, the same receipt further along in each. -->
+  <section class="section how" id="how">
+    <h2 class="head">From your keyboard to your pocket</h2>
+    <ol class="how-steps">
+      <li class="step torn-box">
+        <span class="step-art" data-ui aria-hidden="true">Corner Cafe
+Flat white  3.40</span>
+        <h3>Written</h3>
+        <p>You type a title and a few lines, or your app hands Tally an object.</p>
+      </li>
+      <li class="step torn-box">
+        <span class="step-art" data-ui aria-hidden="true">Corner Cafe   <span class="send-mark">&#8594; MCP</span>
+Flat white  3.40</span>
+        <h3>Sent</h3>
+        <p>The same data travels as JSON: over a function call, a web component, or the MCP tool.</p>
+      </li>
+      <li class="step torn-box">
+        <span class="step-art" data-ui aria-hidden="true">Corner Cafe
+Flat white  3.40
+&#9612;&#9612;&#9612;&#9612;&#9612;&#9612;&#9612;&#9612;&#9612;&#9612;&#9612;</span>
+        <h3>Printing</h3>
+        <p>The paper comes out line by line, like a thermal printer, then settles.</p>
+      </li>
+      <li class="step torn-box">
+        <span class="step-art" data-ui aria-hidden="true">Corner Cafe
+Flat white  3.40
+&#9986; torn off</span>
+        <h3>Torn off</h3>
+        <p>Take it off the roll: read it, save it as an image, or print it on paper.</p>
+      </li>
+    </ol>
+  </section>
+
+  <!-- 4. What is inside: a mosaic of filled tiles, real parts, big and close. -->
+  <section class="section inside" id="inside">
+    <h2 class="head">What is inside</h2>
+    <div class="mosaic">
+      <div class="tile tile-feed">
+        <span class="tile-art feed-art" aria-hidden="true"><span class="feed-slot"></span><span class="feed-light"></span><span class="feed-word">PRINT</span></span>
+        <h3>One feed button</h3>
+        <p>Press it and the paper advances line by line. No spinner, no progress bar: you watch it print.</p>
+      </div>
+      <div class="tile tile-barcode">
+        <span class="tile-art barcode-art" data-ui aria-hidden="true" id="barcode-art"></span>
+        <h3>A real barcode</h3>
+        <p>Code 128, drawn bar by bar, so a scanner reads what you wrote.</p>
+      </div>
+      <div class="tile tile-width">
+        <span class="tile-art width-art" data-ui aria-hidden="true">58 mm &#183; 80 mm</span>
+        <h3>Two paper widths</h3>
+        <p>32 characters for a 58 mm roll, 42 or 48 for the 80 mm one. Same receipt, either way.</p>
+      </div>
+      <div class="tile tile-escpos">
+        <span class="tile-art escpos-art" data-ui aria-hidden="true">ESC @ &#183; GS V</span>
+        <h3>Printer bytes</h3>
+        <p>ESC/POS is included: send the same receipt to a real thermal printer over the network.</p>
+      </div>
+      <div class="tile tile-motion">
+        <span class="tile-art motion-art" aria-hidden="true"><span class="motion-line"></span><span class="motion-line"></span><span class="motion-line"></span></span>
+        <h3>Calm by default</h3>
+        <p>With reduced motion the paper simply appears. Nothing travels, nothing is hidden.</p>
+      </div>
+      <div class="tile tile-deps">
+        <span class="tile-art deps-art" aria-hidden="true">0</span>
+        <h3>No dependencies</h3>
+        <p>Plain ES modules, Node 20 or a browser. Nothing to install and nothing to build.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Start: a full cobalt field, a closing line, and the install panel. -->
+  <section class="section start" id="start">
+    <div class="start-field torn-box">
+      <div class="start-copy">
+        <h2 class="start-head">Load the roll.</h2>
+        <p class="start-sentence">One install gives your app the receipt, and your agent the same one, as a single tool.</p>
+      </div>
+      <div class="start-panel">
+        <div class="snippet">
+          <div class="snippet-top">
+            <span class="snippet-label">Install</span>
+            <button class="copy" type="button" data-copy="#install-code">Copy</button>
+          </div>
+          <pre id="install-code"><code>npm install github:koryei/tally</code></pre>
+        </div>
+        <div class="snippet">
+          <div class="snippet-top">
+            <span class="snippet-label">MCP settings</span>
+            <button class="copy" type="button" data-copy="#mcp-code">Copy</button>
+          </div>
+          <pre id="mcp-code"><code>{ "mcpServers": { "tally": { "command": "npx", "args": ["-y", "github:koryei/tally", "mcp"] } } }</code></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <p class="footer-big" aria-label="TALLY">
+    <span aria-hidden="true">T</span><span aria-hidden="true">A</span><span aria-hidden="true">L</span><span aria-hidden="true">L</span><span aria-hidden="true">Y</span>
+  </p>
+  <nav class="footer-links" aria-label="Elsewhere">
+    <a href="https://github.com/koryei/tally">GitHub</a>
+    <a href="https://github.com/koryei/tally#readme">README</a>
+    <a href="https://github.com/koryei/tally/blob/main/LICENSE">License</a>
+  </nav>
+</footer>
+</body>
+</html>

@@ -1,0 +1,740 @@
+/* Tally's website.
+   One motif runs through everything here: the torn zigzag edge of receipt
+   paper. It is the corner of the printer's stage, the underside of the
+   buttons, the shape of the bands and the big letters in the footer.
+   Cool grey ground, cobalt for the things you act on, Jost for reading,
+   a monospace face only where a receipt or code is shown. */
+
+/* ---------- tokens ---------- */
+
+:root {
+  --ground: #eef0f3;
+  --surface: #e2e5ea;
+  --ink: #0b0c0e;
+  --muted: #5d6470;
+  --accent: #1f2de6;
+  --on-accent: #ffffff;
+  --paper: #ffffff;
+
+  --small: clamp(.8125rem, .79rem + .1vw, .875rem);
+  --body: clamp(1.0625rem, 1rem + .25vw, 1.1875rem);
+  --lead: clamp(1.25rem, 1.1rem + .7vw, 1.625rem);
+  --head: clamp(2rem, 1.3rem + 3.2vw, 4rem);
+  --hero: clamp(52px, 5.2vw, 80px);
+
+  --sans: Jost, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+
+  --margin: clamp(16px, 3vw, 32px);
+}
+
+/* ---------- the torn edge ----------
+   Receipt paper ends in a zigzag, so every band on this page ends in one too.
+   It is a clip path: the shape is cut, not drawn, so there is nothing to
+   load and no extra elements. One class, reused everywhere. */
+
+.torn-box {
+  --torn: 10px;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - var(--torn)),
+    95% 100%, 90% calc(100% - var(--torn)), 85% 100%, 80% calc(100% - var(--torn)),
+    75% 100%, 70% calc(100% - var(--torn)), 65% 100%, 60% calc(100% - var(--torn)),
+    55% 100%, 50% calc(100% - var(--torn)), 45% 100%, 40% calc(100% - var(--torn)),
+    35% 100%, 30% calc(100% - var(--torn)), 25% 100%, 20% calc(100% - var(--torn)),
+    15% 100%, 10% calc(100% - var(--torn)), 5% 100%, 0 calc(100% - var(--torn))
+  );
+}
+
+/* ---------- base ---------- */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: var(--body);
+  font-weight: 400;
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+h1, h2, h3 {
+  margin: 0;
+  font-weight: 700;
+  letter-spacing: -.03em;
+  line-height: .95;
+  text-wrap: balance;
+}
+
+p { margin: 0; }
+
+a { color: inherit; }
+
+button, input, textarea { font: inherit; color: inherit; }
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.skip {
+  position: absolute;
+  left: -999px;
+  top: 0;
+  padding: .6rem 1rem;
+  background: var(--ink);
+  color: #fff;
+  z-index: 20;
+}
+.skip:focus { left: var(--margin); top: var(--margin); }
+
+/* ---------- nav ---------- */
+
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: clamp(14px, 2vw, 24px) var(--margin);
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  text-decoration: none;
+}
+
+.tally-mark {
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--accent);
+}
+
+.wordmark-text {
+  font-weight: 700;
+  font-size: 1.25rem;
+  letter-spacing: -.03em;
+}
+
+.nav-links {
+  display: flex;
+  gap: clamp(.75rem, 2vw, 1.75rem);
+  flex-wrap: wrap;
+  font-size: var(--small);
+  font-weight: 500;
+}
+
+.nav-links a {
+  text-decoration: none;
+  padding: .25rem 0;
+  border-bottom: 2px solid transparent;
+  transition: border-color .15s ease, color .15s ease;
+}
+.nav-links a:hover { border-bottom-color: var(--accent); color: var(--accent); }
+.nav-links a:active { color: var(--ink); }
+
+/* ---------- buttons: one flat shape, torn underside ---------- */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  padding: .7rem 1.15rem .8rem;
+  border: 0;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 500;
+  font-size: 1rem;
+  line-height: 1.1;
+  text-decoration: none;
+  cursor: pointer;
+  clip-path: polygon(
+    0 0, 100% 0,
+    100% calc(100% - 3px),
+    90% 100%, 80% calc(100% - 3px), 70% 100%, 60% calc(100% - 3px),
+    50% 100%, 40% calc(100% - 3px), 30% 100%, 20% calc(100% - 3px),
+    10% 100%, 0 calc(100% - 3px)
+  );
+  transition: background .15s ease, transform .1s ease;
+}
+.button:hover { background: var(--accent); }
+.button:active { transform: translateY(1px); }
+.button[disabled] { opacity: .45; cursor: not-allowed; }
+.button[disabled]:hover { background: var(--ink); }
+
+.button-on-accent {
+  background: #fff;
+  color: var(--accent);
+}
+.button-on-accent:hover { background: var(--ink); color: #fff; }
+
+.button-quiet {
+  background: rgba(255, 255, 255, .16);
+  color: var(--on-accent);
+}
+.button-quiet:hover { background: rgba(255, 255, 255, .32); }
+.button-quiet[disabled] { opacity: .55; }
+.button-quiet[disabled]:hover { background: rgba(255, 255, 255, .16); }
+
+/* ---------- first screen ---------- */
+
+.hero {
+  display: grid;
+  gap: clamp(24px, 4vw, 40px);
+  /* Extra room at the bottom, because the stage bleeds past its own box. */
+  padding: 0 var(--margin) clamp(72px, 12vw, 140px);
+}
+
+.hero-copy {
+  display: grid;
+  gap: clamp(14px, 2vw, 22px);
+  justify-items: start;
+  max-width: 34ch;
+}
+
+h1 {
+  font-size: var(--hero);
+  text-transform: uppercase;
+  line-height: .9;
+  letter-spacing: -.04em;
+}
+
+.lead {
+  font-size: var(--lead);
+  line-height: 1.3;
+  max-width: 28ch;
+  color: var(--ink);
+}
+
+/* The stage: a flat cobalt field that bleeds off the right and bottom, its
+   top-left corner cut with the torn edge. On it, the editor and the printer. */
+.stage {
+  position: relative;
+  margin-right: calc(var(--margin) * -1);
+  margin-bottom: calc(clamp(56px, 8vw, 96px) / -2);
+  padding: clamp(24px, 4vw, 48px) clamp(24px, 4vw, 56px) clamp(56px, 8vw, 96px) clamp(20px, 3vw, 40px);
+  background: var(--accent);
+  color: var(--on-accent);
+  clip-path: polygon(
+    34px 0,
+    100% 0,
+    100% 100%,
+    0 100%,
+    0 34px,
+    8px 26px,
+    16px 34px,
+    24px 26px,
+    32px 34px
+  );
+}
+
+.stage-inner {
+  display: grid;
+  gap: clamp(20px, 3vw, 32px);
+  align-items: start;
+}
+
+.editor {
+  display: grid;
+  gap: .9rem;
+  padding: clamp(16px, 2vw, 22px);
+  background: rgba(255, 255, 255, .12);
+}
+
+.field {
+  display: grid;
+  gap: .35rem;
+}
+
+.field-label {
+  font-size: var(--small);
+  font-weight: 500;
+  letter-spacing: .01em;
+}
+
+.field input,
+.field textarea {
+  width: 100%;
+  padding: .55rem .6rem;
+  border: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: .95rem;
+  line-height: 1.45;
+}
+
+.field textarea {
+  resize: vertical;
+  min-height: 5.5rem;
+}
+
+.field input:focus,
+.field textarea:focus {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-top: .2rem;
+}
+
+.printer {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+
+/* The component exposes CSS custom properties for colours. On the cobalt
+   stage the printer body goes ink-dark, so the paper and its controls read
+   clearly against the field. */
+.printer tally-receipt {
+  width: 100%;
+  max-width: 24rem;
+  --tally-accent: #0b0c0e;
+  --tally-paper-ink: #16181c;
+}
+
+/* ---------- shared section rhythm ---------- */
+
+.section {
+  padding: clamp(64px, 10vw, 140px) var(--margin);
+}
+
+.head {
+  font-size: var(--head);
+  text-transform: uppercase;
+  margin-bottom: clamp(24px, 4vw, 48px);
+  max-width: 18ch;
+}
+
+/* ---------- 2. what you can print ---------- */
+
+.uses-body {
+  display: grid;
+  gap: clamp(20px, 3vw, 36px);
+}
+
+.uses-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.pick {
+  padding: .5rem .9rem .6rem;
+  border: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 500;
+  font-size: var(--small);
+  cursor: pointer;
+  clip-path: polygon(
+    0 0, 100% 0,
+    100% calc(100% - 3px),
+    92% 100%, 84% calc(100% - 3px), 76% 100%, 68% calc(100% - 3px),
+    60% 100%, 52% calc(100% - 3px), 44% 100%, 36% calc(100% - 3px),
+    28% 100%, 20% calc(100% - 3px), 12% 100%, 4% calc(100% - 3px), 0 100%
+  );
+  transition: background .15s ease, color .15s ease, transform .1s ease;
+}
+.pick:hover { background: var(--ink); color: #fff; }
+.pick:active { transform: translateY(1px); }
+.pick[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+
+.uses-stage {
+  --torn: 12px;
+  display: grid;
+  gap: clamp(16px, 3vw, 32px);
+  padding: clamp(20px, 4vw, 48px);
+  background: var(--surface);
+  align-items: start;
+}
+
+/* A receipt is real product interface, so it keeps a monospace face. */
+.uses-receipt {
+  font-family: var(--mono); /* taste-skill-ignore */
+  font-size: clamp(.7rem, .62rem + .4vw, .875rem);
+  line-height: 1.5;
+  white-space: pre;
+  overflow-x: auto;
+  padding-bottom: .5rem;
+  min-height: 12rem;
+  color: var(--ink);
+}
+
+.uses-receipt .paper-line { display: block; }
+
+.uses-fact {
+  font-size: var(--body);
+  max-width: 30ch;
+  align-self: end;
+}
+
+/* ---------- 3. how it works ---------- */
+
+.how-steps {
+  display: grid;
+  gap: clamp(16px, 2vw, 24px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  --torn: 8px;
+  display: grid;
+  gap: .5rem;
+  padding: clamp(16px, 2vw, 24px) clamp(16px, 2vw, 24px) clamp(24px, 3vw, 30px);
+  background: var(--surface);
+}
+
+/* Each step shows the same receipt a little further along, printed in the
+   same monospace face as the real thing. */
+.step-art {
+  display: block;
+  font-family: var(--mono); /* taste-skill-ignore */
+  font-size: clamp(.62rem, .55rem + .35vw, .75rem);
+  line-height: 1.5;
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-bottom: .6rem;
+  color: var(--ink);
+}
+
+.send-mark { color: var(--accent); }
+
+.step h3 {
+  font-size: var(--lead);
+  letter-spacing: -.02em;
+}
+
+.step p {
+  font-size: var(--small);
+  color: var(--muted);
+  max-width: 32ch;
+}
+
+/* ---------- 4. what is inside ---------- */
+
+.mosaic {
+  display: grid;
+  gap: clamp(12px, 1.6vw, 18px);
+}
+
+.tile {
+  display: grid;
+  gap: .5rem;
+  align-content: start;
+  padding: clamp(16px, 2vw, 24px);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.tile h3 { font-size: var(--lead); letter-spacing: -.02em; }
+.tile p { font-size: var(--small); color: var(--muted); max-width: 34ch; }
+
+.tile-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: clamp(84px, 12vw, 140px);
+  margin-bottom: .4rem;
+  font-family: var(--mono); /* taste-skill-ignore */
+  color: var(--ink);
+}
+
+.tile-feed { background: var(--ink); color: #fff; }
+.tile-feed h3 { color: #fff; }
+.tile-feed p { color: rgba(255, 255, 255, .78); }
+
+.feed-art {
+  gap: .8rem;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+.feed-slot {
+  display: block;
+  width: clamp(64px, 18vw, 140px);
+  height: .6rem;
+  border-top: 3px solid #000;
+  background: #3a3e55;
+}
+.feed-light {
+  display: block;
+  width: .7rem;
+  height: .7rem;
+  border-radius: 50%;
+  background: #7ef0a8;
+}
+.feed-word {
+  font-family: var(--sans);
+  font-weight: 700;
+  letter-spacing: -.02em;
+  text-transform: uppercase;
+  font-size: clamp(1rem, 1.6vw, 1.4rem);
+}
+
+.tile-barcode { background: var(--paper); }
+.barcode-art { color: var(--ink); }
+.barcode-art svg { width: 100%; height: auto; max-height: 110px; }
+
+.tile-width { background: var(--accent); color: var(--on-accent); }
+.tile-width h3 { color: #fff; }
+.tile-width p { color: rgba(255, 255, 255, .85); }
+.width-art { font-size: clamp(1.1rem, 2.4vw, 1.6rem); color: #fff; letter-spacing: -.02em; }
+
+.escpos-art { font-size: clamp(.95rem, 2vw, 1.3rem); letter-spacing: .02em; }
+
+/* Three lines of paper, each nudged a different way: motion here is only
+   transform, and it stops entirely when the person asks for less of it. */
+.motion-art {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .4rem;
+  width: 100%;
+}
+.motion-line {
+  display: block;
+  height: .45rem;
+  background: var(--ink);
+  opacity: .85;
+  transition: transform .3s ease, opacity .3s ease;
+}
+.motion-line:nth-child(1) { width: 70%; }
+.motion-line:nth-child(2) { width: 48%; }
+.motion-line:nth-child(3) { width: 60%; }
+.tile-motion:hover .motion-line:nth-child(1) { transform: translateX(8px); opacity: 1; }
+.tile-motion:hover .motion-line:nth-child(2) { transform: translateX(-6px); opacity: 1; transition-delay: 60ms; }
+.tile-motion:hover .motion-line:nth-child(3) { transform: translateX(14px); opacity: 1; transition-delay: 120ms; }
+
+.deps-art {
+  font-family: var(--sans);
+  font-weight: 700;
+  font-size: clamp(3rem, 9vw, 5rem);
+  line-height: .9;
+  letter-spacing: -.04em;
+  color: var(--accent);
+}
+
+/* ---------- 5. start ---------- */
+
+.start { padding-top: 0; }
+
+.start-field {
+  --torn: 14px;
+  display: grid;
+  gap: clamp(24px, 4vw, 48px);
+  padding: clamp(28px, 5vw, 64px) clamp(20px, 4vw, 56px) clamp(40px, 6vw, 72px);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.start-head {
+  font-size: var(--head);
+  text-transform: uppercase;
+}
+
+.start-sentence {
+  margin-top: 1rem;
+  font-size: var(--lead);
+  line-height: 1.3;
+  max-width: 28ch;
+}
+
+.start-panel {
+  display: grid;
+  gap: clamp(12px, 2vw, 18px);
+}
+
+.snippet {
+  background: var(--paper);
+  color: var(--ink);
+  padding: .6rem .7rem .8rem;
+  overflow: hidden;
+}
+
+.snippet-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  margin-bottom: .4rem;
+}
+
+.snippet-label {
+  font-size: var(--small);
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.copy {
+  padding: .3rem .7rem .4rem;
+  border: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--small);
+  font-weight: 500;
+  cursor: pointer;
+  clip-path: polygon(
+    0 0, 100% 0,
+    100% calc(100% - 2px),
+    88% 100%, 76% calc(100% - 2px), 64% 100%, 52% calc(100% - 2px),
+    40% 100%, 28% calc(100% - 2px), 16% 100%, 4% calc(100% - 2px), 0 100%
+  );
+  transition: background .15s ease, color .15s ease;
+}
+.copy:hover { background: var(--accent); color: var(--on-accent); }
+.copy:active { transform: translateY(1px); }
+.copy[data-done="yes"] { background: var(--ink); color: #fff; }
+
+.snippet pre {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: clamp(.72rem, .66rem + .3vw, .85rem);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.snippet code { font: inherit; }
+
+/* ---------- footer ---------- */
+
+.footer {
+  padding: clamp(48px, 8vw, 96px) var(--margin) clamp(24px, 4vw, 40px);
+  overflow: hidden;
+}
+
+/* "TALLY" built from solid blocks: each letter is a heavy slab with a torn
+   underside, so the word itself reads as a strip of receipt paper. */
+.footer-big {
+  display: flex;
+  justify-content: space-between;
+  gap: clamp(4px, 1vw, 12px);
+  margin: 0 0 clamp(20px, 4vw, 36px);
+  font-weight: 700;
+  font-size: clamp(3.2rem, 19vw, 15rem);
+  line-height: .8;
+  letter-spacing: -.06em;
+  color: var(--ink);
+}
+
+.footer-big span {
+  display: block;
+  flex: 1;
+  text-align: center;
+  background: var(--ink);
+  color: var(--ground);
+  padding: .1em 0 .14em;
+  clip-path: polygon(
+    0 0, 100% 0,
+    100% calc(100% - 6px),
+    88% 100%, 76% calc(100% - 6px), 64% 100%, 52% calc(100% - 6px),
+    40% 100%, 28% calc(100% - 6px), 16% 100%, 4% calc(100% - 6px), 0 100%
+  );
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(.75rem, 2vw, 1.75rem);
+  font-size: var(--small);
+  font-weight: 500;
+}
+
+.footer-links a {
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  padding-bottom: 2px;
+  transition: border-color .15s ease, color .15s ease;
+}
+.footer-links a:hover { border-bottom-color: var(--accent); color: var(--accent); }
+
+/* ---------- entry motion: parts enter in a short stagger ----------
+   Content is visible by default; the script only adds .enter to animate it,
+   so nothing is hidden when the script fails. */
+
+@media (prefers-reduced-motion: no-preference) {
+  .enter {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  .enter.in {
+    opacity: 1;
+    transform: none;
+    transition: opacity .45s ease, transform .55s cubic-bezier(.2, .8, .3, 1);
+    transition-delay: calc(var(--order, 0) * 70ms);
+  }
+}
+
+/* With reduced motion nothing travels and nothing is hidden. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .enter { opacity: 1; transform: none; }
+}
+
+/* ---------- wider screens ---------- */
+
+@media (min-width: 720px) {
+  .hero { padding-top: clamp(16px, 2vw, 24px); }
+
+  .uses-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); }
+  .uses-picks { flex-direction: column; align-items: flex-start; }
+  .pick { width: 100%; text-align: left; }
+  .uses-stage { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+
+  .how-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  .mosaic { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tile-feed, .tile-barcode { grid-column: span 2; }
+
+  .start-field { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: start; }
+}
+
+@media (min-width: 980px) {
+  .hero {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+    align-items: start;
+  }
+  .hero-copy {
+    padding-top: clamp(24px, 6vw, 88px);
+  }
+  .stage {
+    min-height: 34rem;
+    padding-top: clamp(40px, 5vw, 64px);
+    padding-left: clamp(40px, 4vw, 64px);
+  }
+  .stage-inner {
+    grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+    align-items: start;
+    gap: clamp(20px, 3vw, 40px);
+  }
+  .editor { padding: 1.25rem; }
+
+  .how-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+  .mosaic {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: minmax(0, auto);
+  }
+  .tile-feed, .tile-barcode, .tile-width,
+  .tile-escpos, .tile-motion, .tile-deps { grid-column: span 2; }
+}
