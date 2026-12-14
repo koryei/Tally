@@ -4,15 +4,18 @@
 // so this file does nothing except export printReceipt, and importing it is
 // always safe.
 //
-// The printer is drawn with the torn zigzag edge of receipt paper as its one
-// motif: the paper's bottom edge is torn, and the printer body is a chunky
-// cobalt block with a slot, a status light and a feed button.
+// The look lives in element-style.js; here is only the behaviour. The printer
+// is drawn with the torn zigzag edge of receipt paper as its one motif: the
+// paper's bottom edge is torn, and the machine is a chunky block with a roll on
+// top, a deep slot, a status light, a proud nameplate, little feet and one big
+// round feed button.
 //
 // Every string from the user is untrusted. Line text is put on the paper with
 // textContent (never parsed as markup), and anything that has to become HTML
 // goes through escapeHTML first.
 
 import { toText } from './receipt.js';
+import { STYLES } from './element-style.js';
 
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace';
 
@@ -34,240 +37,25 @@ const ZIGZAG = (() => {
   return `${d} Z`;
 })();
 
-const STYLES = `
-  :host {
-    --tally-accent: #1f2de6;
-    --tally-ink: #0b0c0e;
-    --tally-muted: #5d6470;
-    --tally-ground: #eef0f3;
-    --tally-paper: #ffffff;
-    --tally-paper-ink: #16181c;
-    --tally-sans: Jost, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-    display: block;
-    max-width: 100%;
-    overflow-x: clip;
-    font-family: var(--tally-sans);
-    color: var(--tally-ink);
-  }
-
-  *, *::before, *::after { box-sizing: border-box; }
-
-  .stage {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    width: 100%;
-    max-width: 100%;
-    padding-bottom: 1.5rem;
-  }
-
-  /* ---------- the printer ---------- */
-
-  .printer {
-    position: relative;
-    z-index: 2;
-    width: min(100%, 22rem);
-    padding: .85rem 1rem .7rem;
-    border-radius: 1.1rem 1.1rem .45rem .45rem;
-    background: var(--tally-accent);
-    color: #fff;
-  }
-
-  .lip {
-    display: flex;
-    align-items: center;
-    gap: .5rem;
-  }
-
-  .slot {
-    position: relative;
-    flex: 1;
-    height: .6rem;
-    border-radius: 999px;
-    background: #0a0f4a;
-    box-shadow: inset 0 .2rem .35rem rgba(0, 0, 0, .55);
-  }
-
-  .slot::after {
-    content: "";
-    position: absolute;
-    left: 8%;
-    right: 8%;
-    top: 50%;
-    height: 1px;
-    background: rgba(255, 255, 255, .28);
-  }
-
-  .controls {
-    display: flex;
-    align-items: center;
-    gap: .55rem;
-    margin-top: .7rem;
-  }
-
-  .light {
-    width: .6rem;
-    height: .6rem;
-    border-radius: 50%;
-    background: #8b90c9;
-    transition: background .2s ease, box-shadow .2s ease;
-  }
-  .light[data-state="printing"] {
-    background: #ffd166;
-    box-shadow: 0 0 0 .18rem rgba(255, 209, 102, .3);
-    animation: blink .9s steps(2, end) infinite;
-  }
-  .light[data-state="done"] {
-    background: #7ef0a8;
-    box-shadow: 0 0 0 .18rem rgba(126, 240, 168, .25);
-  }
-  .light[data-state="error"] {
-    background: #ff8080;
-    box-shadow: 0 0 0 .18rem rgba(255, 128, 128, .28);
-  }
-
-  .brand {
-    font-size: .8rem;
-    font-weight: 700;
-    letter-spacing: -.02em;
-    text-transform: uppercase;
-  }
-
-  .feed {
-    margin-left: auto;
-    padding: .38rem .85rem;
-    border: 2px solid rgba(255, 255, 255, .9);
-    border-radius: 999px;
-    background: transparent;
-    color: #fff;
-    font: inherit;
-    font-size: .85rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background .15s ease, transform .1s ease;
-  }
-  .feed:hover { background: rgba(255, 255, 255, .16); }
-  .feed:active { transform: translateY(1px); background: rgba(255, 255, 255, .28); }
-  .feed:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-
-  .notice {
-    margin: .55rem 0 0;
-    padding: 0;
-    font-size: .82rem;
-    line-height: 1.35;
-    color: #fff;
-  }
-  .notice:empty { display: none; }
-  .notice[data-tone="error"] {
-    padding: .4rem .55rem;
-    border-radius: .35rem;
-    background: #fff;
-    color: #a5241b;
-    font-weight: 500;
-  }
-
-  /* ---------- the paper ---------- */
-
-  .out {
-    display: flex;
-    justify-content: center;
-    width: 100%;
-    margin-top: -.25rem;
-  }
-
-  .paper {
-    position: relative;
-    z-index: 1;
-    width: min(100%, 20rem);
-    padding: 1.1rem .9rem 0;
-    border-radius: .2rem .2rem 0 0;
-    background: var(--tally-paper);
-    color: var(--tally-paper-ink);
-    transform-origin: top center;
-    transition: transform .45s cubic-bezier(.3, .8, .3, 1);
-  }
-
-  .lines {
-    font-family: ${MONO};
-    font-size: clamp(.62rem, .52rem + .6vw, .8rem);
-    line-height: 1.5;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: thin;
-    padding-bottom: .35rem;
-  }
-
-  .line {
-    white-space: pre;
-    opacity: 0;
-    transform: translateY(-.4rem) translateX(var(--j, 0px));
-    will-change: transform, opacity;
-  }
-  .line:empty { height: 1.5em; }
-  .line.in {
-    opacity: 1;
-    transform: translateX(var(--j, 0px));
-    transition: opacity .12s linear, transform .18s cubic-bezier(.2, .9, .3, 1.35);
-  }
-
-  .torn {
-    display: block;
-    width: calc(100% + 1.8rem);
-    height: .5rem;
-    margin: 0 -.9rem;
-    color: var(--tally-paper);
-  }
-
-  /* The paper settles with a tiny bounce when the last line lands. */
-  .paper.settle { animation: settle .4s cubic-bezier(.3, .8, .4, 1) both; }
-
-  /* Tearing it off drops the paper a little, slightly rotated. */
-  .paper.torn-off { transform: translateY(.9rem) rotate(-1.8deg); }
-
-  @keyframes settle {
-    0% { transform: translateY(-2px); }
-    45% { transform: translateY(3px); }
-    72% { transform: translateY(-1px); }
-    100% { transform: translateY(0); }
-  }
-
-  @keyframes blink {
-    50% { opacity: .35; }
-  }
-
-  /* With reduced motion the paper simply appears: nothing travels, nothing
-     pulses, and no content is hidden. */
-  @media (prefers-reduced-motion: reduce) {
-    .line { opacity: 1; transform: none; transition: none; }
-    .paper { animation: none !important; transition: none; }
-    .paper.settle { animation: none !important; }
-    .light { animation: none !important; }
-    .feed, .light { transition: none; }
-  }
-
-  @media (max-width: 24rem) {
-    .printer { padding: .7rem .7rem .6rem; }
-    .paper { padding-left: .6rem; padding-right: .6rem; }
-    .torn { width: calc(100% + 1.2rem); margin: 0 -.6rem; }
-    .lines { font-size: .58rem; }
-  }
-`;
-
 const PRINTER_HTML = `
   <div class="stage">
     <div class="printer" part="printer">
-      <div class="lip">
-        <span class="slot" aria-hidden="true"></span>
+      <div class="roll" aria-hidden="true"></div>
+      <div class="machine">
+        <div class="head">
+          <span class="nameplate">Tally</span>
+          <span class="light" data-state="idle" aria-hidden="true"></span>
+        </div>
+        <div class="controls">
+          <button class="feed" type="button">Print</button>
+        </div>
+        <p class="notice" role="status" aria-live="polite"></p>
+        <div class="slot" aria-hidden="true"></div>
       </div>
-      <div class="controls">
-        <span class="light" data-state="idle" aria-hidden="true"></span>
-        <span class="brand">Tally</span>
-        <button class="feed" type="button">Print</button>
-      </div>
-      <p class="notice" role="status" aria-live="polite"></p>
+      <div class="feet" aria-hidden="true"></div>
     </div>
     <div class="out">
-      <div class="paper" part="paper">
+      <div class="paper" part="paper" data-ui>
         <div class="lines"></div>
         <svg class="torn" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true" focusable="false">
           <path d="${ZIGZAG}" fill="currentColor"></path>
@@ -390,6 +178,7 @@ if (hasDOM) {
       this._paper.classList.remove('torn-off', 'settle');
 
       const lines = text.split('\n');
+      this._fitColumns(lines);
       const nodes = this._showLines(lines);
       this._setLight('printing');
 
@@ -517,6 +306,15 @@ if (hasDOM) {
     }
 
     // ---------- helpers ----------
+
+    // Tell the paper how many characters its longest line has, so the type
+    // can shrink until every price on the right is visible, never cut off.
+    _fitColumns(lines) {
+      if (!this._paper) return;
+      let widest = 0;
+      for (const line of lines) widest = Math.max(widest, [...line].length);
+      this._paper.style.setProperty('--cols', String(Math.max(32, widest)));
+    }
 
     _showLines(lines) {
       this._lines.textContent = '';
