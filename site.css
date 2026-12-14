@@ -1,7 +1,7 @@
 /* Tally's website.
    One motif runs through everything here: the torn zigzag edge of receipt
    paper. It is the corner of the printer's stage, the underside of the
-   buttons, the shape of the bands and the big letters in the footer.
+   buttons, the bands and the big letters in the footer.
    Cool grey ground, cobalt for the things you act on, Jost for reading,
    a monospace face only where a receipt or code is shown. */
 
@@ -16,6 +16,7 @@
   --on-accent: #ffffff;
   --paper: #ffffff;
 
+  /* Exactly five sizes are used on this page. */
   --small: clamp(.8125rem, .79rem + .1vw, .875rem);
   --body: clamp(1.0625rem, 1rem + .25vw, 1.1875rem);
   --lead: clamp(1.25rem, 1.1rem + .7vw, 1.625rem);
@@ -25,7 +26,9 @@
   --sans: Jost, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 
+  /* One margin for the nav, every section and the footer. */
   --margin: clamp(16px, 3vw, 32px);
+  --gap-section: clamp(64px, 10vw, 140px);
 }
 
 /* ---------- the torn edge ----------
@@ -76,6 +79,8 @@ p { margin: 0; }
 
 a { color: inherit; }
 
+img { max-width: 100%; height: auto; }
+
 button, input, textarea { font: inherit; color: inherit; }
 
 :focus-visible {
@@ -113,22 +118,23 @@ button, input, textarea { font: inherit; color: inherit; }
 }
 
 .tally-mark {
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 1.6rem;
+  height: 1.6rem;
   color: var(--accent);
 }
 
 .wordmark-text {
   font-weight: 700;
-  font-size: 1.25rem;
+  font-size: var(--lead);
   letter-spacing: -.03em;
+  line-height: 1;
 }
 
 .nav-links {
   display: flex;
   gap: clamp(.75rem, 2vw, 1.75rem);
   flex-wrap: wrap;
-  font-size: var(--small);
+  font-size: var(--body);
   font-weight: 500;
 }
 
@@ -153,7 +159,7 @@ button, input, textarea { font: inherit; color: inherit; }
   background: var(--ink);
   color: #fff;
   font-weight: 500;
-  font-size: 1rem;
+  font-size: var(--body);
   line-height: 1.1;
   text-decoration: none;
   cursor: pointer;
@@ -168,8 +174,7 @@ button, input, textarea { font: inherit; color: inherit; }
 }
 .button:hover { background: var(--accent); }
 .button:active { transform: translateY(1px); }
-.button[disabled] { opacity: .45; cursor: not-allowed; }
-.button[disabled]:hover { background: var(--ink); }
+.button[disabled] { opacity: .55; cursor: not-allowed; }
 
 .button-on-accent {
   background: #fff;
@@ -178,26 +183,25 @@ button, input, textarea { font: inherit; color: inherit; }
 .button-on-accent:hover { background: var(--ink); color: #fff; }
 
 .button-quiet {
-  background: rgba(255, 255, 255, .16);
+  background: var(--ink);
   color: var(--on-accent);
 }
-.button-quiet:hover { background: rgba(255, 255, 255, .32); }
-.button-quiet[disabled] { opacity: .55; }
-.button-quiet[disabled]:hover { background: rgba(255, 255, 255, .16); }
+.button-quiet:hover { background: #fff; color: var(--accent); }
+.button-quiet[disabled]:hover { background: var(--ink); color: var(--on-accent); }
 
-/* ---------- first screen ---------- */
+/* ---------- 1. first screen ---------- */
 
 .hero {
   display: grid;
   gap: clamp(24px, 4vw, 40px);
-  /* Extra room at the bottom, because the stage bleeds past its own box. */
-  padding: 0 var(--margin) clamp(72px, 12vw, 140px);
+  padding: 0 var(--margin) var(--margin);
 }
 
 .hero-copy {
   display: grid;
   gap: clamp(14px, 2vw, 22px);
   justify-items: start;
+  align-content: center;
   max-width: 34ch;
 }
 
@@ -211,17 +215,16 @@ h1 {
 .lead {
   font-size: var(--lead);
   line-height: 1.3;
-  max-width: 28ch;
+  max-width: 30ch;
   color: var(--ink);
 }
 
-/* The stage: a flat cobalt field that bleeds off the right and bottom, its
-   top-left corner cut with the torn edge. On it, the editor and the printer. */
+/* The stage: a flat cobalt field, its top-left corner cut with the torn
+   edge. On it, the editor and the printer, working. */
 .stage {
   position: relative;
-  margin-right: calc(var(--margin) * -1);
-  margin-bottom: calc(clamp(56px, 8vw, 96px) / -2);
-  padding: clamp(24px, 4vw, 48px) clamp(24px, 4vw, 56px) clamp(56px, 8vw, 96px) clamp(20px, 3vw, 40px);
+  display: flex;
+  padding: clamp(24px, 4vw, 48px) clamp(20px, 3vw, 40px) clamp(36px, 5vw, 64px);
   background: var(--accent);
   color: var(--on-accent);
   clip-path: polygon(
@@ -241,6 +244,7 @@ h1 {
   display: grid;
   gap: clamp(20px, 3vw, 32px);
   align-items: start;
+  width: 100%;
 }
 
 .editor {
@@ -256,7 +260,7 @@ h1 {
 }
 
 .field-label {
-  font-size: var(--small);
+  font-size: var(--body);
   font-weight: 500;
   letter-spacing: .01em;
 }
@@ -268,8 +272,8 @@ h1 {
   border: 0;
   background: var(--paper);
   color: var(--ink);
-  font-size: .95rem;
-  line-height: 1.45;
+  font-size: var(--body);
+  line-height: 1.4;
 }
 
 .field textarea {
@@ -296,20 +300,16 @@ h1 {
   min-width: 0;
 }
 
-/* The component exposes CSS custom properties for colours. On the cobalt
-   stage the printer body goes ink-dark, so the paper and its controls read
-   clearly against the field. */
+/* The printer keeps the component's own colours: ink machine, white paper,
+   cobalt button. Nothing is recoloured here. */
 .printer tally-receipt {
   width: 100%;
-  max-width: 24rem;
-  --tally-accent: #0b0c0e;
-  --tally-paper-ink: #16181c;
 }
 
 /* ---------- shared section rhythm ---------- */
 
 .section {
-  padding: clamp(64px, 10vw, 140px) var(--margin);
+  padding: var(--gap-section) var(--margin);
 }
 
 .head {
@@ -330,6 +330,7 @@ h1 {
   display: flex;
   flex-wrap: wrap;
   gap: .5rem;
+  align-content: start;
 }
 
 .pick {
@@ -338,7 +339,8 @@ h1 {
   background: var(--surface);
   color: var(--ink);
   font-weight: 500;
-  font-size: var(--small);
+  font-size: var(--body);
+  line-height: 1.1;
   cursor: pointer;
   clip-path: polygon(
     0 0, 100% 0,
@@ -360,12 +362,13 @@ h1 {
   padding: clamp(20px, 4vw, 48px);
   background: var(--surface);
   align-items: start;
+  min-width: 0;
 }
 
 /* A receipt is real product interface, so it keeps a monospace face. */
 .uses-receipt {
   font-family: var(--mono); /* taste-skill-ignore */
-  font-size: clamp(.7rem, .62rem + .4vw, .875rem);
+  font-size: var(--body);
   line-height: 1.5;
   white-space: pre;
   overflow-x: auto;
@@ -382,22 +385,83 @@ h1 {
   align-self: end;
 }
 
-/* ---------- 3. how it works ---------- */
+/* ---------- 3. picture band ---------- */
+
+.band {
+  position: relative;
+  padding: var(--gap-section) 0;
+}
+
+.band-figure {
+  margin: 0;
+}
+
+.band-figure img {
+  display: block;
+  width: 100%;
+  height: clamp(240px, 46vw, 460px);
+  object-fit: cover;
+}
+
+/* A flat cobalt slab overlapping the lower edge, one line of large type. */
+.band-slab {
+  --torn: 12px;
+  position: relative;
+  z-index: 1;
+  margin: calc(clamp(40px, 8vw, 96px) * -1) var(--margin) 0;
+  padding: clamp(24px, 4vw, 48px) clamp(20px, 4vw, 48px) clamp(32px, 5vw, 56px);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.band-head {
+  font-size: var(--head);
+  text-transform: uppercase;
+}
+
+/* ---------- 4. how it works ---------- */
+
+.how-body {
+  display: grid;
+  gap: clamp(24px, 4vw, 48px);
+  align-items: start;
+}
+
+.how-figure {
+  margin: 0;
+  max-width: 26rem;
+}
+
+.how-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
 
 .how-steps {
   display: grid;
-  gap: clamp(16px, 2vw, 24px);
+  gap: clamp(12px, 2vw, 20px);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* Not four identical boxes: each step is a slip of paper at a different
+   place along the way, so they alternate ground, width and offset. */
 .step {
   --torn: 8px;
   display: grid;
-  gap: .5rem;
+  gap: .4rem;
   padding: clamp(16px, 2vw, 24px) clamp(16px, 2vw, 24px) clamp(24px, 3vw, 30px);
+}
+
+.step:nth-child(odd) {
   background: var(--surface);
+  margin-right: clamp(0px, 6vw, 48px);
+}
+
+.step:nth-child(even) {
+  margin-left: clamp(0px, 6vw, 48px);
 }
 
 /* Each step shows the same receipt a little further along, printed in the
@@ -405,16 +469,13 @@ h1 {
 .step-art {
   display: block;
   font-family: var(--mono); /* taste-skill-ignore */
-  font-size: clamp(.62rem, .55rem + .35vw, .75rem);
-  line-height: 1.5;
-  white-space: pre;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  padding-bottom: .6rem;
+  font-size: var(--body);
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding-bottom: .5rem;
   color: var(--ink);
 }
-
-.send-mark { color: var(--accent); }
 
 .step h3 {
   font-size: var(--lead);
@@ -422,29 +483,53 @@ h1 {
 }
 
 .step p {
-  font-size: var(--small);
-  color: var(--muted);
-  max-width: 32ch;
+  font-size: var(--body);
+  color: var(--ink);
+  max-width: 34ch;
 }
 
-/* ---------- 4. what is inside ---------- */
+/* ---------- 5. what is inside ---------- */
 
 .mosaic {
   display: grid;
   gap: clamp(12px, 1.6vw, 18px);
+  grid-auto-flow: dense;
 }
 
-.tile {
+.mosaic-tile {
   display: grid;
   gap: .5rem;
   align-content: start;
+  margin: 0;
   padding: clamp(16px, 2vw, 24px);
   background: var(--surface);
   overflow: hidden;
+  min-width: 0;
 }
 
-.tile h3 { font-size: var(--lead); letter-spacing: -.02em; }
-.tile p { font-size: var(--small); color: var(--muted); max-width: 34ch; }
+.mosaic-tile h3 { font-size: var(--lead); letter-spacing: -.02em; }
+.mosaic-tile p { font-size: var(--body); color: var(--ink); max-width: 36ch; }
+
+/* The 1926 adverts are shown whole, as tall tiles, never cropped away. */
+.tile-ad {
+  padding: 0;
+  background: var(--paper);
+  align-content: center;
+}
+
+.tile-ad img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  background: var(--paper);
+}
+
+.caption {
+  font-size: var(--small);
+  color: var(--ink);
+  padding: .6rem .8rem .8rem;
+}
 
 .tile-art {
   display: flex;
@@ -454,11 +539,12 @@ h1 {
   margin-bottom: .4rem;
   font-family: var(--mono); /* taste-skill-ignore */
   color: var(--ink);
+  min-width: 0;
 }
 
 .tile-feed { background: var(--ink); color: #fff; }
 .tile-feed h3 { color: #fff; }
-.tile-feed p { color: rgba(255, 255, 255, .78); }
+.tile-feed p { color: #fff; }
 
 .feed-art {
   gap: .8rem;
@@ -468,35 +554,27 @@ h1 {
 .feed-slot {
   display: block;
   width: clamp(64px, 18vw, 140px);
-  height: .6rem;
-  border-top: 3px solid #000;
+  height: .7rem;
+  border-top: 4px solid #fff;
   background: #3a3e55;
 }
 .feed-light {
   display: block;
-  width: .7rem;
-  height: .7rem;
+  width: .8rem;
+  height: .8rem;
   border-radius: 50%;
   background: #7ef0a8;
 }
-.feed-word {
-  font-family: var(--sans);
-  font-weight: 700;
-  letter-spacing: -.02em;
-  text-transform: uppercase;
-  font-size: clamp(1rem, 1.6vw, 1.4rem);
-}
 
 .tile-barcode { background: var(--paper); }
-.barcode-art { color: var(--ink); }
-.barcode-art svg { width: 100%; height: auto; max-height: 110px; }
+.barcode-art svg { display: block; width: 100%; height: auto; max-height: 110px; }
 
 .tile-width { background: var(--accent); color: var(--on-accent); }
 .tile-width h3 { color: #fff; }
-.tile-width p { color: rgba(255, 255, 255, .85); }
-.width-art { font-size: clamp(1.1rem, 2.4vw, 1.6rem); color: #fff; letter-spacing: -.02em; }
+.tile-width p { color: #fff; }
+.width-art { font-size: var(--lead); color: #fff; letter-spacing: -.02em; }
 
-.escpos-art { font-size: clamp(.95rem, 2vw, 1.3rem); letter-spacing: .02em; }
+.escpos-art { font-size: var(--body); letter-spacing: .02em; }
 
 /* Three lines of paper, each nudged a different way: motion here is only
    transform, and it stops entirely when the person asks for less of it. */
@@ -510,33 +588,32 @@ h1 {
   display: block;
   height: .45rem;
   background: var(--ink);
-  opacity: .85;
-  transition: transform .3s ease, opacity .3s ease;
+  transition: transform .3s ease;
 }
 .motion-line:nth-child(1) { width: 70%; }
 .motion-line:nth-child(2) { width: 48%; }
 .motion-line:nth-child(3) { width: 60%; }
-.tile-motion:hover .motion-line:nth-child(1) { transform: translateX(8px); opacity: 1; }
-.tile-motion:hover .motion-line:nth-child(2) { transform: translateX(-6px); opacity: 1; transition-delay: 60ms; }
-.tile-motion:hover .motion-line:nth-child(3) { transform: translateX(14px); opacity: 1; transition-delay: 120ms; }
+.tile-motion:hover .motion-line:nth-child(1) { transform: translateX(8px); }
+.tile-motion:hover .motion-line:nth-child(2) { transform: translateX(-6px); transition-delay: 60ms; }
+.tile-motion:hover .motion-line:nth-child(3) { transform: translateX(14px); transition-delay: 120ms; }
 
 .deps-art {
   font-family: var(--sans);
   font-weight: 700;
-  font-size: clamp(3rem, 9vw, 5rem);
+  font-size: var(--head);
   line-height: .9;
   letter-spacing: -.04em;
   color: var(--accent);
 }
 
-/* ---------- 5. start ---------- */
+/* ---------- 6. start ---------- */
 
 .start { padding-top: 0; }
 
 .start-field {
   --torn: 14px;
   display: grid;
-  gap: clamp(24px, 4vw, 48px);
+  gap: clamp(24px, 4vw, 40px);
   padding: clamp(28px, 5vw, 64px) clamp(20px, 4vw, 56px) clamp(40px, 6vw, 72px);
   background: var(--accent);
   color: var(--on-accent);
@@ -551,12 +628,27 @@ h1 {
   margin-top: 1rem;
   font-size: var(--lead);
   line-height: 1.3;
-  max-width: 28ch;
+  max-width: 30ch;
+}
+
+.start-figure {
+  margin: 0;
+  min-width: 0;
+}
+
+.start-figure img {
+  display: block;
+  width: 100%;
+  height: clamp(200px, 34vw, 380px);
+  object-fit: cover;
+  object-position: center 30%;
 }
 
 .start-panel {
   display: grid;
   gap: clamp(12px, 2vw, 18px);
+  align-content: start;
+  min-width: 0;
 }
 
 .snippet {
@@ -564,6 +656,7 @@ h1 {
   color: var(--ink);
   padding: .6rem .7rem .8rem;
   overflow: hidden;
+  min-width: 0;
 }
 
 .snippet-top {
@@ -575,8 +668,8 @@ h1 {
 }
 
 .snippet-label {
-  font-size: var(--small);
-  color: var(--muted);
+  font-size: var(--body);
+  color: var(--ink);
   font-weight: 500;
 }
 
@@ -585,7 +678,7 @@ h1 {
   border: 0;
   background: var(--surface);
   color: var(--ink);
-  font-size: var(--small);
+  font-size: var(--body);
   font-weight: 500;
   cursor: pointer;
   clip-path: polygon(
@@ -600,13 +693,15 @@ h1 {
 .copy:active { transform: translateY(1px); }
 .copy[data-done="yes"] { background: var(--ink); color: #fff; }
 
+/* The code wraps inside its panel and never widens the page. */
 .snippet pre {
   margin: 0;
   font-family: var(--mono);
-  font-size: clamp(.72rem, .66rem + .3vw, .85rem);
-  line-height: 1.55;
+  font-size: var(--body);
+  line-height: 1.45;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .snippet code { font: inherit; }
@@ -626,7 +721,7 @@ h1 {
   gap: clamp(4px, 1vw, 12px);
   margin: 0 0 clamp(20px, 4vw, 36px);
   font-weight: 700;
-  font-size: clamp(3.2rem, 19vw, 15rem);
+  font-size: var(--head);
   line-height: .8;
   letter-spacing: -.06em;
   color: var(--ink);
@@ -638,7 +733,7 @@ h1 {
   text-align: center;
   background: var(--ink);
   color: var(--ground);
-  padding: .1em 0 .14em;
+  padding: .25em 0 .3em;
   clip-path: polygon(
     0 0, 100% 0,
     100% calc(100% - 6px),
@@ -651,8 +746,9 @@ h1 {
   display: flex;
   flex-wrap: wrap;
   gap: clamp(.75rem, 2vw, 1.75rem);
-  font-size: var(--small);
+  font-size: var(--body);
   font-weight: 500;
+  margin-bottom: clamp(20px, 4vw, 36px);
 }
 
 .footer-links a {
@@ -663,19 +759,26 @@ h1 {
 }
 .footer-links a:hover { border-bottom-color: var(--accent); color: var(--accent); }
 
-/* ---------- entry motion: parts enter in a short stagger ----------
+.credits {
+  font-size: var(--small);
+  line-height: 1.55;
+  color: var(--ink);
+  max-width: 90ch;
+}
+.credits a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+.credits a:hover { color: var(--accent); }
+
+/* ---------- entry motion: transform only ----------
    Content is visible by default; the script only adds .enter to animate it,
-   so nothing is hidden when the script fails. */
+   and nothing ever starts at opacity 0. */
 
 @media (prefers-reduced-motion: no-preference) {
   .enter {
-    opacity: 0;
     transform: translateY(14px);
   }
   .enter.in {
-    opacity: 1;
     transform: none;
-    transition: opacity .45s ease, transform .55s cubic-bezier(.2, .8, .3, 1);
+    transition: transform .55s cubic-bezier(.2, .8, .3, 1);
     transition-delay: calc(var(--order, 0) * 70ms);
   }
 }
@@ -688,7 +791,7 @@ h1 {
     transition-duration: .001ms !important;
     scroll-behavior: auto !important;
   }
-  .enter { opacity: 1; transform: none; }
+  .enter { transform: none; }
 }
 
 /* ---------- wider screens ---------- */
@@ -697,44 +800,82 @@ h1 {
   .hero { padding-top: clamp(16px, 2vw, 24px); }
 
   .uses-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); }
-  .uses-picks { flex-direction: column; align-items: flex-start; }
-  .pick { width: 100%; text-align: left; }
+  .uses-picks { flex-direction: column; align-items: stretch; }
+  .pick { text-align: left; width: 100%; }
   .uses-stage { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
 
-  .how-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .how-body { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+  .how-figure { position: sticky; top: 1.5rem; }
 
   .mosaic { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .tile-feed, .tile-barcode { grid-column: span 2; }
+  .tile-ad1, .tile-ad2 { grid-row: span 2; }
 
-  .start-field { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: start; }
+  .start-field {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  .start-copy { grid-column: 1 / -1; }
 }
 
 @media (min-width: 980px) {
+  /* The first screen is exactly one screen: the stage runs to its bottom
+     edge, so there is no grey block left under the printer. */
   .hero {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
-    align-items: start;
+    min-height: calc(100svh - 5.5rem);
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    align-items: stretch;
+    gap: clamp(24px, 3vw, 48px);
+    padding-bottom: 0;
   }
   .hero-copy {
     padding-top: clamp(24px, 6vw, 88px);
+    padding-bottom: var(--margin);
+    align-content: start;
   }
-  .stage {
-    min-height: 34rem;
-    padding-top: clamp(40px, 5vw, 64px);
-    padding-left: clamp(40px, 4vw, 64px);
-  }
+
+  /* The printer gets well over half of the stage width. */
   .stage-inner {
-    grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
     align-items: start;
     gap: clamp(20px, 3vw, 40px);
   }
   .editor { padding: 1.25rem; }
 
-  .how-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .tile-ad { grid-template-rows: minmax(0, 1fr) auto; }
+  .tile-ad img { height: 100%; }
 
+  .step:nth-child(odd) { margin-right: clamp(0px, 10vw, 96px); }
+  .step:nth-child(even) { margin-left: clamp(0px, 10vw, 96px); }
+
+  /* No empty cells: a mosaic of different shapes, packed exactly. */
   .mosaic {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    grid-auto-rows: minmax(0, auto);
+    grid-template-areas:
+      "ad1 ad1 feed feed"
+      "ad1 ad1 barcode barcode"
+      "motion width ad2 ad2"
+      "escpos escpos ad2 ad2"
+      "deps deps deps deps";
   }
-  .tile-feed, .tile-barcode, .tile-width,
-  .tile-escpos, .tile-motion, .tile-deps { grid-column: span 2; }
+  .tile-ad1 { grid-area: ad1; }
+  .tile-feed { grid-area: feed; }
+  .tile-barcode { grid-area: barcode; }
+  .tile-motion { grid-area: motion; }
+  .tile-width { grid-area: width; }
+  .tile-ad2 { grid-area: ad2; }
+  .tile-escpos { grid-area: escpos; }
+  .tile-deps { grid-area: deps; }
+  .tile-ad1, .tile-ad2 { grid-row: auto; }
+  .tile-deps { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 1.5rem; }
+  .tile-deps .tile-art { margin-bottom: 0; min-height: 0; }
+
+  .start-field {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "copy copy"
+      "figure panel";
+  }
+  .start-copy { grid-area: copy; }
+  .start-figure { grid-area: figure; }
+  .start-panel { grid-area: panel; }
 }
