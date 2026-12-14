@@ -32,7 +32,7 @@ Then import the element and put it on the page:
 
 ```html
 <script type="module">
-  import "tally-receipt/element";
+  import "./node_modules/tally-receipt/src/element.js";
 
   const receipt = document.querySelector("tally-receipt");
   receipt.data = {
@@ -47,6 +47,9 @@ Then import the element and put it on the page:
 
 <tally-receipt></tally-receipt>
 ```
+
+With a bundler the short name `tally-receipt/element` works too. With no
+install at all you can import `https://koryei.github.io/Tally/src/element.js`.
 
 `<tally-receipt>` can also read its data from a JSON child, with no JavaScript
 of yours at all:
@@ -77,10 +80,12 @@ If you would rather not write the element yourself, `printReceipt(data)` makes
 one, fills it and prints it for you:
 
 ```js
-import { printReceipt } from "tally-receipt/element";
+import { printReceipt } from "./node_modules/tally-receipt/src/element.js";
 
 printReceipt({ title: "Shopping", items: [{ name: "Oat milk" }] });
 ```
+
+A bundler accepts the short name `tally-receipt/element` here as well.
 
 ### In Node
 
@@ -102,12 +107,13 @@ Install it the same way, then write a receipt as JSON:
 Then print it:
 
 ```bash
-tally receipt.json          # the receipt as text
-tally receipt.json --svg    # as an SVG drawing
-tally receipt.json --html   # as a standalone HTML page
-tally receipt.json --send   # also send it to a real printer (see below)
+npx tally receipt.json          # the receipt as text
+npx tally receipt.json --svg    # as an SVG drawing
+npx tally receipt.json --html   # as a standalone HTML page
+npx tally receipt.json --send   # also send it to a real printer (see below)
 ```
 
+A local install does not put `tally` on your PATH, so run it through `npx`.
 From a checkout of this repository the same command is
 `node bin/tally.js receipt.json`.
 
@@ -194,7 +200,7 @@ by the receipt and never by an agent:
 export TALLY_PRINTER=192.168.1.50       # port 9100 is assumed
 export TALLY_PRINTER=192.168.1.50:9100  # or name the port
 
-tally receipt.json --send
+npx tally receipt.json --send
 ```
 
 With `TALLY_PRINTER` set, an agent's `print_receipt` call with `send: true` will
