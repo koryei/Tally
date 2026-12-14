@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tally: print a receipt from anything you write</title>
 <meta name="description" content="Tally turns what you write into a paper receipt: on screen, feeding out of a printer, and on real paper. A function, a web component, one MCP tool.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;700&display=swap">
@@ -37,14 +38,14 @@
 
 <main id="main">
 
-  <!-- 1. First screen: headline, one sentence, one button, then the stage
-       with the editor and the working printer on it. -->
+  <!-- 1. First screen. Headline, one sentence, one button; the cobalt stage
+       fills the rest of the screen with the editor and the working printer. -->
   <section class="hero" id="top">
     <div class="hero-copy">
-      <h1>Write it, print&nbsp;it.</h1>
-      <p class="lead">Tally turns what you write into a paper receipt: on screen, feeding out of a little printer, and on real paper if you want.</p>
+      <h1>Write it.<br>Print it.</h1>
+      <p class="lead">Tally turns what you write into a paper receipt: on screen, feeding out of a little printer, and on real paper if you have one.</p>
       <p class="hero-actions">
-        <a class="button" href="#uses">Show me what it prints</a>
+        <a class="button" href="#uses">Print something</a>
       </p>
     </div>
 
@@ -76,9 +77,9 @@ Oat milk 0.50</textarea>
     </div>
   </section>
 
-  <!-- 2. What you can print: pick one, the receipt swaps on a big torn shape. -->
+  <!-- 2. What you can print: pick one, the receipt swaps on the torn shape. -->
   <section class="section uses" id="uses">
-    <h2 class="head">Five things you could print</h2>
+    <h2 class="head">What you can print</h2>
     <div class="uses-body">
       <div class="uses-picks" role="group" aria-label="Examples">
         <button class="pick" type="button" aria-pressed="true" data-example="coffee">Coffee order</button>
@@ -95,69 +96,104 @@ Oat milk 0.50</textarea>
     </div>
   </section>
 
-  <!-- 3. How it works: four flat fields, the same receipt further along in each. -->
-  <section class="section how" id="how">
-    <h2 class="head">From your keyboard to your pocket</h2>
-    <ol class="how-steps">
-      <li class="step torn-box">
-        <span class="step-art" data-ui aria-hidden="true">Corner Cafe
-Flat white  3.40</span>
-        <h3>Written</h3>
-        <p>You type a title and a few lines, or your app hands Tally an object.</p>
-      </li>
-      <li class="step torn-box">
-        <span class="step-art" data-ui aria-hidden="true">Corner Cafe   <span class="send-mark">&#8594; MCP</span>
-Flat white  3.40</span>
-        <h3>Sent</h3>
-        <p>The same data travels as JSON: over a function call, a web component, or the MCP tool.</p>
-      </li>
-      <li class="step torn-box">
-        <span class="step-art" data-ui aria-hidden="true">Corner Cafe
-Flat white  3.40
-&#9612;&#9612;&#9612;&#9612;&#9612;&#9612;&#9612;&#9612;&#9612;&#9612;&#9612;</span>
-        <h3>Printing</h3>
-        <p>The paper comes out line by line, like a thermal printer, then settles.</p>
-      </li>
-      <li class="step torn-box">
-        <span class="step-art" data-ui aria-hidden="true">Corner Cafe
-Flat white  3.40
-&#9986; torn off</span>
-        <h3>Torn off</h3>
-        <p>Take it off the roll: read it, save it as an image, or print it on paper.</p>
-      </li>
-    </ol>
+  <!-- 3. Picture band: the old registers edge to edge, a cobalt slab over the
+       lower edge with one line of large type. -->
+  <section class="band" aria-labelledby="band-head">
+    <figure class="band-figure">
+      <img src="assets/registers.jpg" width="1400" height="933" loading="lazy" decoding="async" alt="A shop shelf packed with ornate silver cash registers">
+    </figure>
+    <div class="band-slab torn-box">
+      <h2 class="band-head" id="band-head">Paper, not pixels.</h2>
+    </div>
   </section>
 
-  <!-- 4. What is inside: a mosaic of filled tiles, real parts, big and close. -->
+  <!-- 4. How it works: one tall picture, the same receipt further along in
+       four stages stacked beside it. -->
+  <section class="section how" id="how">
+    <h2 class="head">How it works</h2>
+    <div class="how-body">
+      <figure class="how-figure">
+        <img src="assets/machine-tokyo.jpg" width="800" height="1036" loading="lazy" decoding="async" alt="A black Burroughs adding machine with its paper carriage, behind museum glass">
+      </figure>
+
+      <ol class="how-steps">
+        <li class="step">
+          <span class="step-art" data-ui aria-hidden="true">Corner Cafe
+Flat white  3.40</span>
+          <h3>Written</h3>
+          <p>You type a title and a few lines, or your app hands Tally an object.</p>
+        </li>
+        <li class="step">
+          <span class="step-art" data-ui aria-hidden="true">Corner Cafe
+Flat white  3.40
+sent over MCP</span>
+          <h3>Sent</h3>
+          <p>The same data travels as JSON: over a function call, a web component, or the MCP tool.</p>
+        </li>
+        <li class="step">
+          <span class="step-art" data-ui aria-hidden="true">Corner Cafe
+Flat white  3.40
+printing line by line</span>
+          <h3>Printing</h3>
+          <p>The paper comes out line by line, like a thermal printer, then settles.</p>
+        </li>
+        <li class="step">
+          <span class="step-art" data-ui aria-hidden="true">Corner Cafe
+Flat white  3.40
+torn off the roll</span>
+          <h3>Torn off</h3>
+          <p>Take it off the roll: read it, save it as an image, or print it on paper.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 5. What is inside: a mosaic with no empty cells. Two tall adverts shown
+       whole, and filled tiles for the real parts. -->
   <section class="section inside" id="inside">
     <h2 class="head">What is inside</h2>
     <div class="mosaic">
-      <div class="tile tile-feed">
-        <span class="tile-art feed-art" aria-hidden="true"><span class="feed-slot"></span><span class="feed-light"></span><span class="feed-word">PRINT</span></span>
+      <figure class="mosaic-tile tile-ad tile-ad1">
+        <img src="assets/ad-public.jpg" width="900" height="1238" loading="lazy" decoding="async" alt="A 1926 Burroughs advert headed The public was waiting for the Burroughs Portable Adding Machine, priced at one hundred dollars">
+        <figcaption class="caption">1926: the portable adding machine, for a hundred dollars.</figcaption>
+      </figure>
+
+      <div class="mosaic-tile tile-feed">
+        <span class="tile-art feed-art" aria-hidden="true"><span class="feed-slot"></span><span class="feed-light"></span></span>
         <h3>One feed button</h3>
         <p>Press it and the paper advances line by line. No spinner, no progress bar: you watch it print.</p>
       </div>
-      <div class="tile tile-barcode">
-        <span class="tile-art barcode-art" data-ui aria-hidden="true" id="barcode-art"></span>
+
+      <div class="mosaic-tile tile-barcode">
+        <span class="tile-art barcode-art" data-ui id="barcode-art"></span>
         <h3>A real barcode</h3>
         <p>Code 128, drawn bar by bar, so a scanner reads what you wrote.</p>
       </div>
-      <div class="tile tile-width">
-        <span class="tile-art width-art" data-ui aria-hidden="true">58 mm &#183; 80 mm</span>
-        <h3>Two paper widths</h3>
-        <p>32 characters for a 58 mm roll, 42 or 48 for the 80 mm one. Same receipt, either way.</p>
-      </div>
-      <div class="tile tile-escpos">
-        <span class="tile-art escpos-art" data-ui aria-hidden="true">ESC @ &#183; GS V</span>
-        <h3>Printer bytes</h3>
-        <p>ESC/POS is included: send the same receipt to a real thermal printer over the network.</p>
-      </div>
-      <div class="tile tile-motion">
+
+      <div class="mosaic-tile tile-motion">
         <span class="tile-art motion-art" aria-hidden="true"><span class="motion-line"></span><span class="motion-line"></span><span class="motion-line"></span></span>
         <h3>Calm by default</h3>
         <p>With reduced motion the paper simply appears. Nothing travels, nothing is hidden.</p>
       </div>
-      <div class="tile tile-deps">
+
+      <figure class="mosaic-tile tile-ad tile-ad2">
+        <img src="assets/ad-portability.jpg" width="900" height="1260" loading="lazy" decoding="async" alt="A 1926 Burroughs advert headed Portability Plus, showing a small portable adding machine">
+        <figcaption class="caption">1926: portability plus, the machine you could carry.</figcaption>
+      </figure>
+
+      <div class="mosaic-tile tile-width">
+        <span class="tile-art width-art" data-ui aria-hidden="true">58 mm · 80 mm</span>
+        <h3>Two paper widths</h3>
+        <p>32 characters for a 58 mm roll, 42 or 48 for the 80 mm one. Same receipt, either way.</p>
+      </div>
+
+      <div class="mosaic-tile tile-escpos">
+        <span class="tile-art escpos-art" data-ui aria-hidden="true">ESC @ · GS V</span>
+        <h3>Printer bytes</h3>
+        <p>ESC/POS is included: send the same receipt to a real thermal printer over the network.</p>
+      </div>
+
+      <div class="mosaic-tile tile-deps">
         <span class="tile-art deps-art" aria-hidden="true">0</span>
         <h3>No dependencies</h3>
         <p>Plain ES modules, Node 20 or a browser. Nothing to install and nothing to build.</p>
@@ -165,27 +201,33 @@ Flat white  3.40
     </div>
   </section>
 
-  <!-- 5. Start: a full cobalt field, a closing line, and the install panel. -->
+  <!-- 6. Start: a full cobalt field, the closing line, the install panel and
+       the 1912 machine large beside them. -->
   <section class="section start" id="start">
     <div class="start-field torn-box">
       <div class="start-copy">
         <h2 class="start-head">Load the roll.</h2>
         <p class="start-sentence">One install gives your app the receipt, and your agent the same one, as a single tool.</p>
       </div>
+
+      <figure class="start-figure">
+        <img src="assets/machine-1912.jpg" width="800" height="1060" loading="lazy" decoding="async" alt="A 1912 Burroughs adding and listing machine, close up on its rows of keys">
+      </figure>
+
       <div class="start-panel">
         <div class="snippet">
           <div class="snippet-top">
             <span class="snippet-label">Install</span>
             <button class="copy" type="button" data-copy="#install-code">Copy</button>
           </div>
-          <pre id="install-code"><code>npm install github:koryei/tally</code></pre>
+          <pre id="install-code"><code>npm install github:koryei/Tally</code></pre>
         </div>
         <div class="snippet">
           <div class="snippet-top">
             <span class="snippet-label">MCP settings</span>
             <button class="copy" type="button" data-copy="#mcp-code">Copy</button>
           </div>
-          <pre id="mcp-code"><code>{ "mcpServers": { "tally": { "command": "npx", "args": ["-y", "github:koryei/tally", "mcp"] } } }</code></pre>
+          <pre id="mcp-code"><code>{ "mcpServers": { "tally": { "command": "npx", "args": ["-y", "github:koryei/Tally", "mcp"] } } }</code></pre>
         </div>
       </div>
     </div>
@@ -198,10 +240,11 @@ Flat white  3.40
     <span aria-hidden="true">T</span><span aria-hidden="true">A</span><span aria-hidden="true">L</span><span aria-hidden="true">L</span><span aria-hidden="true">Y</span>
   </p>
   <nav class="footer-links" aria-label="Elsewhere">
-    <a href="https://github.com/koryei/tally">GitHub</a>
-    <a href="https://github.com/koryei/tally#readme">README</a>
-    <a href="https://github.com/koryei/tally/blob/main/LICENSE">License</a>
+    <a href="https://github.com/koryei/Tally">GitHub</a>
+    <a href="https://github.com/koryei/Tally#readme">README</a>
+    <a href="https://github.com/koryei/Tally/blob/main/LICENSE">License</a>
   </nav>
+  <p class="credits">Pictures: <a href="https://commons.wikimedia.org/wiki/File:Burroughs_Adding_Machines_ad_1926-10.png">“Burroughs Adding Machines ad 1926-10”</a> by Burroughs Corporation, <a href="https://creativecommons.org/publicdomain/mark/1.0/">public domain</a>, via Wikimedia Commons; <a href="https://commons.wikimedia.org/wiki/File:Burroughs_Adding_Machines_ad_1926-07.png">“Burroughs Adding Machines ad 1926-07”</a> by Burroughs Corporation, <a href="https://creativecommons.org/publicdomain/mark/1.0/">public domain</a>, via Wikimedia Commons; <a href="https://commons.wikimedia.org/wiki/File:Burroughs_adding_machine_-_Ridai_Museum_of_Modern_Science,_Tokyo_-_DSC07540.JPG">“Burroughs adding machine - Ridai Museum of Modern Science, Tokyo - DSC07540”</a> by Daderot, <a href="https://creativecommons.org/publicdomain/zero/1.0/deed.en">CC0</a>, via Wikimedia Commons; <a href="https://commons.wikimedia.org/w/index.php?curid=46063679">“Burroughs Adding and Listing machine 1912 at CHM”</a> by Tomwsulcer, <a href="https://creativecommons.org/publicdomain/zero/1.0/deed.en/">CC0</a>, via Wikimedia Commons; <a href="https://commons.wikimedia.org/w/index.php?curid=132297063">“Antique Cash Register Collection (51838651448)”</a> by Eric Friedebach, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>, via Wikimedia Commons.</p>
 </footer>
 </body>
 </html>

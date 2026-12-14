@@ -224,12 +224,13 @@ for (const button of document.querySelectorAll('.copy')) {
 }
 
 // ---------- a short stagger as parts come into view ----------
+// The motion is transform only: nothing on this page starts hidden.
 
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 if (!reduced.matches && 'IntersectionObserver' in window) {
   const parts = document.querySelectorAll(
-    '.hero-copy > *, .stage-inner > *, .section .head, .uses-body > *, .step, .tile, .start-field > *'
+    '.hero-copy > *, .stage-inner > *, .section .head, .uses-body > *, .band-slab, .how-figure, .step, .mosaic-tile, .start-copy > *, .start-figure, .start-panel > *'
   );
   parts.forEach((part, index) => {
     part.classList.add('enter');
