@@ -10,8 +10,8 @@ test('page structure', () => {
   assert.ok((html.match(/<h2[\s>]/g) || []).length >= 4, 'a heading on every section');
   assert.match(html, /<meta[^>]+viewport/);
   assert.match(html, /<script[^>]+type="module"[^>]+site\.js|<script[^>]+site\.js[^>]+type="module"/);
-  assert.ok(html.includes('npm install github:koryei/tally'));
-  assert.ok(html.includes('github:koryei/tally') && html.includes('mcpServers'));
+  assert.ok(html.includes('npm install github:koryei/Tally'));
+  assert.ok(html.includes('github:koryei/Tally') && html.includes('mcpServers'));
 });
 test('the demo is the real product', () => {
   assert.match(js, /from\s+['"]\.\/src\/|import\s+['"]\.\/src\//);
@@ -23,4 +23,19 @@ test('every local file it names exists', () => {
 test('house rules', () => {
   assert.ok(!/gradient\(/.test(css), 'no gradients');
   assert.match(css, /prefers-reduced-motion/);
+});
+test('the pictures are on the page, sized, described and credited', () => {
+  for (const f of ['registers', 'machine-tokyo', 'machine-1912', 'ad-public', 'ad-portability']) {
+    const tag = html.match(new RegExp(`<img[^>]+assets/${f}\\.jpg[^>]*>`))?.[0];
+    assert.ok(tag, f);
+    for (const attr of [/\salt="[^"]{8,}"/, /\swidth="\d+"/, /\sheight="\d+"/]) assert.match(tag, attr, `${f} ${attr}`);
+  }
+  assert.ok(html.includes('class="credits"') && html.includes('Eric Friedebach'));
+  assert.ok(html.includes('https://creativecommons.org/licenses/by/2.0/'));
+});
+test('no emoji, a favicon, and nothing hidden until scrolled to', () => {
+  assert.ok(!/\p{Extended_Pictographic}|&#9986;|&#x2702;/u.test(html + js), 'no emoji');
+  assert.match(html, /<link[^>]+rel="icon"[^>]+favicon\.svg/);
+  assert.ok(existsSync(new URL('../favicon.svg', import.meta.url)));
+  assert.ok(!/\.enter[^{]*\{[^}]*opacity:\s*0/.test(css), 'sections must not start invisible');
 });

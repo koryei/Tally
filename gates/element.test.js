@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const src = readFileSync(new URL('../src/element.js', import.meta.url), 'utf8');
+const read = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
+const src = read('element.js') + read('element-style.js');
 test('imports in Node without a DOM', async () => {
   const mod = await import('../src/element.js');
   assert.equal(typeof mod.printReceipt, 'function');
@@ -13,4 +14,16 @@ test('has what the spec asks for', () => {
 });
 test('user text never goes through innerHTML unescaped', () => {
   for (const line of src.split('\n')) if (/innerHTML\s*[+]?=/.test(line)) assert.ok(!/data\.|\.title|\.name/.test(line), line);
+});
+test('the styles live in their own module', async () => {
+  const { STYLES } = await import('../src/element-style.js');
+  assert.ok(STYLES.includes('.printer') && STYLES.includes('.paper'));
+  assert.match(read('element.js'), /from '\.\/element-style\.js'/);
+});
+test('the whole receipt shows: the type scales to the paper, nothing scrolls sideways', () => {
+  assert.match(src, /container-type:\s*inline-size/);
+  assert.match(src, /cqi/);
+  assert.match(src, /--cols/);
+  assert.ok(!/overflow-x:\s*(auto|scroll)/.test(src), 'no sideways scrolling');
+  assert.match(src, /class="paper"[^>]*data-ui/);
 });
