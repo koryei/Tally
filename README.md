@@ -163,6 +163,70 @@ fields as below) plus `send: true` if you want it on paper. It replies with the
 receipt as text, and saves an HTML copy in `TALLY_OUT` (by default a `tally`
 folder inside the system temp folder) so you can look at it later.
 
+## Use it anywhere
+
+The same receipt comes out in more than one shape: on paper, in a 3D printer
+page, or as an AI usage report.
+
+Add the MCP server to Claude Code with one line:
+
+```bash
+claude mcp add tally -- npx -y github:koryei/Tally mcp
+```
+
+The `print_receipt` tool also takes `style`: `"paper"` (the default) or
+`"printer"` for the 3D page.
+
+The 3D printer page is one function away in Node:
+
+```js
+import { toPrinterPage } from "tally-receipt/printer";
+
+const page = toPrinterPage(
+  { title: "Tally Depot", items: [{ name: "Desk lamp", price: 128 }] },
+  { madeBy: "Atrui", finish: "Ivory", paper: "Canary" }
+);
+
+console.log(page); // a whole HTML page, ready to save or serve
+```
+
+The page loads three.js from a CDN, so opening it needs an internet connection.
+
+On the command line the same page comes out of `--printer`:
+
+```bash
+npx tally receipt.json --printer
+```
+
+In a browser, `<tally-printer>` draws it for you:
+
+```html
+<script type="module">
+  import "./node_modules/tally-receipt/src/printer-element.js";
+</script>
+
+<tally-printer made-by="Atrui" finish="Ivory" paper="Canary">
+  <script type="application/json">
+    { "title": "Tally Depot", "items": [{ "name": "Desk lamp", "price": 128 }] }
+  </script>
+</tally-printer>
+```
+
+And a usage report is just receipt data with a little help:
+
+```js
+import { usageReceipt } from "tally-receipt/usage";
+
+const receipt = usageReceipt({
+  title: "Claude Code",
+  period: "December 2026",
+  rows: [{ label: "Opus", tokens: 1500, cost: 1.25 }],
+  madeBy: "Atrui"
+});
+
+// { title, subtitle, meta: [["Tokens", "1.5K"]], items: [{ name: "Opus 1.5K", price: 1.25 }], footer }
+```
+
 ## The fields
 
 Only `title` is required. Everything else is optional.

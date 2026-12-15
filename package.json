@@ -13,7 +13,10 @@
   "exports": {
     ".": "./src/receipt.js",
     "./element": "./src/element.js",
-    "./barcode": "./src/barcode.js"
+    "./barcode": "./src/barcode.js",
+    "./usage": "./src/usage.js",
+    "./printer": "./src/printer-page.js",
+    "./printer-element": "./src/printer-element.js"
   },
   "files": [
     "src",
