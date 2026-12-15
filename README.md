@@ -161,7 +161,8 @@ receipt with one tool call. Add it to your MCP settings:
 The server offers one tool, `print_receipt`, which takes a receipt (the same
 fields as below) plus `send: true` if you want it on paper. It replies with the
 receipt as text, and saves an HTML copy in `TALLY_OUT` (by default a `tally`
-folder inside the system temp folder) so you can look at it later.
+folder inside the system temp folder) so you can look at it later. A `madeBy`
+name signs the receipt, on paper and on the 3D page alike.
 
 ## Use it anywhere
 
@@ -195,7 +196,7 @@ The page loads three.js from a CDN, so opening it needs an internet connection.
 On the command line the same page comes out of `--printer`:
 
 ```bash
-npx tally receipt.json --printer
+npx tally receipt.json --printer > receipt.html
 ```
 
 In a browser, `<tally-printer>` draws it for you:

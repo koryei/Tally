@@ -141,6 +141,9 @@ function styleOf(value) {
   return value;
 }
 
+// The line that signs a receipt. One spelling for paper and for the page.
+const signature = (madeBy) => 'Made with love by ' + madeBy;
+
 // Usage rows are turned into receipt lines by the same helper the library
 // uses, so the paper receipt and the printer page agree on every number.
 function withUsage(data, usage, madeBy) {
@@ -179,8 +182,18 @@ async function callTool(params) {
   try {
     const style = styleOf(args.style);
     const receipt = withUsage(data, args.usage, madeBy);
+    // The person's name signs the receipt, unless they wrote their own footer.
+    if (madeBy && receipt.footer === undefined) receipt.footer = signature(madeBy);
     text = toText(receipt);
-    html = style === 'printer' ? toPrinterPage(receipt, { madeBy, link }) : toHTML(receipt);
+    if (style === 'printer') {
+      // The printer page draws the signature as its own "made" step, so the
+      // same words must not also appear as a footer line: once is enough.
+      const page = { ...receipt };
+      if (madeBy && page.footer === signature(madeBy)) delete page.footer;
+      html = toPrinterPage(page, { madeBy, link });
+    } else {
+      html = toHTML(receipt);
+    }
     if (send) bytes = toEscPos(receipt);
   } catch (err) {
     return { content: [{ type: 'text', text: err.message }], isError: true };

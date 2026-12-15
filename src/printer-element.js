@@ -21,6 +21,13 @@ const OPTIONS = [
   ['ink', 'ink'],
 ];
 
+// The printer page has its own scripts. The sandbox lets it draw and download
+// (and open a link the receipt carries), while keeping it away from this page.
+const SANDBOX = 'allow-scripts allow-downloads allow-popups';
+
+// The frame's height when the tag does not say one.
+const DEFAULT_HEIGHT = 860;
+
 let TallyPrinter = null;
 
 if (hasDOM) {
@@ -35,14 +42,21 @@ if (hasDOM) {
     }
 
     connectedCallback() {
-      this.attachShadow({ mode: 'open' });
-      const iframe = document.createElement('iframe');
-      // The printer page runs its own scripts, so it gets its own sandbox:
-      // it can draw and download, and it can never touch this page.
-      iframe.setAttribute('sandbox', 'allow-scripts allow-downloads');
-      iframe.title = 'Tally receipt printer';
-      this.shadowRoot.append(iframe);
-      this._frame = iframe;
+      // The element can be moved around the page, which calls this again; the
+      // shadow root and the frame are made once and then reused.
+      if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
+      if (!this._frame) {
+        const iframe = document.createElement('iframe');
+        iframe.setAttribute('sandbox', SANDBOX);
+        iframe.title = 'Tally receipt printer';
+        iframe.style.display = 'block';
+        iframe.style.width = '100%';
+        iframe.style.border = '0';
+        this.shadowRoot.append(iframe);
+        this._frame = iframe;
+      }
+      const height = Number.parseInt(this.getAttribute('height') ?? '', 10);
+      this._frame.style.height = `${Number.isFinite(height) && height > 0 ? height : DEFAULT_HEIGHT}px`;
       this._redraw();
     }
 
@@ -68,6 +82,8 @@ if (hasDOM) {
         }
       }
       this._data = next;
+      // Data can be set before the element is on the page; connectedCallback
+      // draws it later, so nothing is lost.
       this._redraw();
     }
 
