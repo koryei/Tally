@@ -184,6 +184,11 @@ naming the field.
 
 Money is formatted as `Intl.NumberFormat('en-US', { style: 'currency', currency })`.
 
+The paper is 28 characters wide, so `receiptSteps` wraps between words (and
+splits a single word that is too long). `sub` and `text` steps hold at most 28
+characters. An `item` name holds at most `28 - amount.length - 3`; a longer name
+becomes `text` steps followed by the `item` step with the last part of the name.
+
 ### New files and names
 
 | File | Job |
@@ -208,8 +213,12 @@ on). Returns `{ title, subtitle: period, meta, items, footer }`. Each item is
 **`<tally-printer>`**: in `connectedCallback` it calls
 `this.attachShadow({ mode: 'open' })`, makes an `iframe` with
 `document.createElement('iframe')`, adds it to the shadow root with `append`,
-and calls `iframe.setAttribute('sandbox', 'allow-scripts allow-downloads')` and
-sets `iframe.title`. Data comes from the `data` property, or from a
+and calls `iframe.setAttribute('sandbox', 'allow-scripts allow-downloads allow-popups')`
+and sets `iframe.title`, `iframe.style.display = 'block'`, `iframe.style.width = '100%'`,
+`iframe.style.border = '0'` and `iframe.style.height` (the `height` attribute in
+pixels, default `860px`). The element may be moved around the page, which calls
+`connectedCallback` again: attach the shadow root and frame only once. If `data`
+was set before the element was registered, it still takes effect. Data comes from the `data` property, or from a
 `this.querySelector('script[type="application/json"]')` child. It fetches the
 template from `new URL('./printer.html', import.meta.url)` and sets
 `iframe.srcdoc = buildPrinterPage(template, data, options)`, with options read
@@ -223,6 +232,8 @@ optional `--made-by`, `--link`, `--finish`, `--paper`, `--ink` values.
 (`"paper"`, the default, or `"printer"`, which saves the 3D printer page as the
 HTML copy), `madeBy`, `link`, and `usage`, a list of `{ label, tokens, cost }`
 that becomes the items and the `Tokens` line, exactly as `usageReceipt` does.
+`madeBy` also signs the paper and text receipt (as the footer, unless a footer is
+given). On the printer page the signature appears once.
 
 **Package**: `exports` gains `./usage`, `./printer` (`src/printer-page.js`) and
 `./printer-element`. Still no dependencies.
