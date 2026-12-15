@@ -146,3 +146,83 @@ npm install github:koryei/Tally
   license `Apache-2.0`, bin `tally`, exports `.` and `./element`, a `files` list,
   `engines.node >=20`, script `test` = `node --test`. No dependencies.
 
+
+## The 3D printer, anywhere (second release)
+
+`src/printer.html` is a finished 3D receipt printer page. **Do not edit it.** It
+loads three.js from a CDN when viewed; the library itself still has no
+dependencies. A receipt page is that file with the comment `<!-- project -->`
+replaced by one data block:
+
+```html
+<script type="application/json" id="receipt">{...}</script>
+```
+
+The data is `{ name, madeBy, link, finish, paper, ink, steps }`. Every `<` in it
+is written as `<`, and the replacement is done with a function so that `$`
+in a title is never treated as a pattern. `name` is the receipt title.
+`finish` is one of Graphite, Ivory, Red, Blue (default Graphite). `paper` is one
+of White, Canary, Rose, Mint (default White). `ink` is one of "Black and red",
+Blue, Violet, Green (default "Black and red"). Anything else throws an `Error`
+naming the field.
+
+`steps` is printed top to bottom. Each step is an array, in this order:
+
+| Step | When |
+|---|---|
+| `["title", title]` | always |
+| `["sub", subtitle]`, `["sub", date]` | when given |
+| `["rule"]` | always |
+| `["figure", label, value]` | one per `meta` pair |
+| `["item", name, amount]` | a priced item; name is `"2 x Tea"` when qty is above 1; amount is qty x price, formatted, e.g. `"$4.00"` |
+| `["text", line]` | an item without a price (its name); an item note (`"  " + note`, after its item); each line of `body` |
+| `["item", label, amount]` | one per `totals` pair |
+| `["total", amount]` | when the receipt has a total |
+| `["bars", widths]` | when `barcode` is given: `code128(barcode)` |
+| `["sub", footer]` | when given |
+| `["made"]`, `["link"]` | when `madeBy` / `link` are given |
+
+Money is formatted as `Intl.NumberFormat('en-US', { style: 'currency', currency })`.
+
+### New files and names
+
+| File | Job |
+|---|---|
+| `src/usage.js` | Pure. `formatTokens(n)` and `usageReceipt({ title, period, rows, figures, madeBy })`, which turns AI usage into ordinary receipt data |
+| `src/printer-build.js` | Pure (browser and Node). `receiptSteps(data)` and `buildPrinterPage(template, data, options)`; `options` is `{ madeBy, link, finish, paper, ink }`. `receiptSteps` covers every step except `made` and `link`, which `buildPrinterPage` adds |
+| `src/printer-page.js` | Node only. `toPrinterPage(data, options)`: reads `src/printer.html` and calls `buildPrinterPage` |
+| `src/printer-element.js` | Browser only, safe to import in Node. The `<tally-printer>` element |
+
+**`formatTokens(n)`**: from a million up, `n / 1e6` with one decimal, thousands
+commas and `M` (`13,168.1M`); from a thousand up, the same in `K` (`1.5K`);
+otherwise the number itself.
+
+**`usageReceipt`**: `rows` is a non-empty list of `{ label, tokens, cost }`
+(tokens and cost are numbers, 0 or more; errors name `rows[0].tokens` and so
+on). Returns `{ title, subtitle: period, meta, items, footer }`. Each item is
+`{ name: label + " " + formatTokens(tokens), price: cost rounded to cents }`.
+`meta` is `["Tokens", formatTokens(sum of tokens)]` followed by `figures`.
+`footer` is `"Made with love by " + madeBy`, and is left out without `madeBy`.
+`period`, `figures` and `madeBy` are optional.
+
+**`<tally-printer>`**: in `connectedCallback` it calls
+`this.attachShadow({ mode: 'open' })`, makes an `iframe` with
+`document.createElement('iframe')`, adds it to the shadow root with `append`,
+and calls `iframe.setAttribute('sandbox', 'allow-scripts allow-downloads')` and
+sets `iframe.title`. Data comes from the `data` property, or from a
+`this.querySelector('script[type="application/json"]')` child. It fetches the
+template from `new URL('./printer.html', import.meta.url)` and sets
+`iframe.srcdoc = buildPrinterPage(template, data, options)`, with options read
+using `getAttribute` from `made-by`, `link`, `finish`, `paper` and `ink`.
+Setting `data` again redraws. No data means nothing is drawn.
+
+**Command line**: `tally <file.json> --printer` prints the printer page, with
+optional `--made-by`, `--link`, `--finish`, `--paper`, `--ink` values.
+
+**MCP**: still one tool, `print_receipt`. New optional inputs: `style`
+(`"paper"`, the default, or `"printer"`, which saves the 3D printer page as the
+HTML copy), `madeBy`, `link`, and `usage`, a list of `{ label, tokens, cost }`
+that becomes the items and the `Tokens` line, exactly as `usageReceipt` does.
+
+**Package**: `exports` gains `./usage`, `./printer` (`src/printer-page.js`) and
+`./printer-element`. Still no dependencies.
