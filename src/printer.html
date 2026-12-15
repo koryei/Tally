@@ -64,7 +64,9 @@ const $ = (s) => document.querySelector(s);
 const stage = $("#stage"), input = $("#line");
 
 /* ---------- the receipt: what is printed, drawn dot by dot ---------- */
-const W = 640, H = 2048, PX = 320, EDGE = 40, TIP = 54;
+const project = JSON.parse($("#receipt")?.textContent ?? "null");
+/* A receipt page knows its length up front, so its paper is made long enough (graphics cards stop near 16,000 dots). */
+const W = 640, H = Math.min(16384, Math.max(2048, (project?.steps.length ?? 0) * 66 + 600)), PX = 320, EDGE = 40, TIP = 54;
 const sheet = Object.assign(document.createElement("canvas"), { width: W, height: H });
 const base = Object.assign(document.createElement("canvas"), { width: W, height: H });
 const g = sheet.getContext("2d"), bg = base.getContext("2d");
@@ -509,7 +511,6 @@ renderer.setAnimationLoop((now) => {
   renderer.render(scene, camera);
 });
 /* A receipt page carries its receipt as data: show only the printer and that receipt. */
-const project = JSON.parse($("#receipt")?.textContent ?? "null");
 if (project) {
   DEMOS.page = project.steps;
   document.title = `${project.name}: receipt`;
