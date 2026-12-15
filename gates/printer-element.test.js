@@ -33,3 +33,22 @@ test('<tally-printer> draws the printer page in a sandboxed frame', async () => 
   assert.match(frame.srcdoc, /"finish":"Blue"/);
   assert.match(frame.srcdoc, /"madeBy":"Sam"/);
 });
+
+test('data set before the element was registered still prints', async () => {
+  const frame = { style: {}, setAttribute() {} };
+  let Printer;
+  globalThis.HTMLElement = class {
+    getAttribute() { return null; }
+    querySelector() { return null; }
+    attachShadow() { return (this.shadowRoot = { append() {} }); }
+  };
+  globalThis.customElements = { get: () => undefined, define: (name, type) => { Printer = type; } };
+  globalThis.document = { createElement: () => frame };
+  await import('../src/printer-element.js?early');
+  const element = new Printer();
+  // What the browser leaves behind when `data` was assigned before the upgrade.
+  Object.defineProperty(element, 'data', { value: { title: 'Early Cafe' }, writable: true, configurable: true, enumerable: true });
+  element.connectedCallback();
+  await new Promise((done) => setTimeout(done, 50));
+  assert.match(frame.srcdoc ?? '', /"name":"Early Cafe"/);
+});
