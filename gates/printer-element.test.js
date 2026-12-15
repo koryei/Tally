@@ -8,13 +8,13 @@ test('safe to import without a browser', async () => {
 
 test('<tally-printer> draws the printer page in a sandboxed frame', async () => {
   const template = readFileSync(new URL('../src/printer.html', import.meta.url), 'utf8');
-  const frame = { attributes: {}, setAttribute(k, v) { this.attributes[k] = v; } };
+  const frame = { attributes: {}, style: {}, setAttribute(k, v) { this.attributes[k] = v; } };
   let Printer;
   globalThis.HTMLElement = class {
     attributes = { 'made-by': 'Sam', finish: 'Blue' };
     getAttribute(k) { return this.attributes[k] ?? null; }
     querySelector() { return null; }
-    attachShadow() { return (this.shadowRoot = { append() {}, replaceChildren() {} }); }
+    attachShadow() { assert.ok(!this.shadowRoot, 'attached twice'); return (this.shadowRoot = { append() {}, replaceChildren() {} }); }
   };
   globalThis.customElements = { get: () => undefined, define: (name, type) => { assert.equal(name, 'tally-printer'); Printer = type; } };
   globalThis.document = { createElement: (tag) => { assert.equal(tag, 'iframe'); return frame; } };
@@ -24,7 +24,10 @@ test('<tally-printer> draws the printer page in a sandboxed frame', async () => 
   element.connectedCallback();
   element.data = { title: 'Element Cafe', items: [{ name: 'Tea', price: 2 }] };
   await new Promise((done) => setTimeout(done, 50));
-  assert.equal(frame.attributes.sandbox, 'allow-scripts allow-downloads');
+  assert.equal(frame.attributes.sandbox, 'allow-scripts allow-downloads allow-popups');
+  assert.equal(frame.style.width, '100%');
+  assert.equal(frame.style.height, '860px');
+  element.connectedCallback();
   assert.ok(frame.title);
   assert.match(frame.srcdoc, /"name":"Element Cafe"/);
   assert.match(frame.srcdoc, /"finish":"Blue"/);
