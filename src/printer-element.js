@@ -42,6 +42,13 @@ if (hasDOM) {
     }
 
     connectedCallback() {
+      // A value assigned before this element was registered sits on the element
+      // itself and hides the setter below, so hand it to the setter now.
+      if (Object.hasOwn(this, 'data')) {
+        const early = this.data;
+        delete this.data;
+        this.data = early;
+      }
       // The element can be moved around the page, which calls this again; the
       // shadow root and the frame are made once and then reused.
       if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
@@ -82,8 +89,8 @@ if (hasDOM) {
         }
       }
       this._data = next;
-      // Data can be set before the element is on the page; connectedCallback
-      // draws it later, so nothing is lost.
+      // Before the element is on the page there is no frame yet; connectedCallback
+      // draws it then.
       this._redraw();
     }
 
