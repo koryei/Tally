@@ -182,7 +182,14 @@ button, input, textarea { font: inherit; color: inherit; }
   .button:hover { background: var(--accent); }
 }
 .button:active { transform: translateY(1px); }
-.button[disabled] { opacity: .55; cursor: not-allowed; }
+
+/* A disabled button stays readable: it loses its colour and its hand cursor,
+   not its contrast. The grey says "not yet" without going faint. */
+.button[disabled] {
+  background: var(--surface);
+  color: var(--ink);
+  cursor: not-allowed;
+}
 
 .button-on-accent {
   background: #fff;
@@ -308,6 +315,12 @@ h1 {
   margin-top: .2rem;
 }
 
+/* Each row of buttons fills its width, so the three rows line up instead of
+   leaving a ragged right edge beside a tall printed receipt. */
+.editor-actions .button {
+  flex: 1 1 auto;
+}
+
 .printer {
   display: flex;
   justify-content: center;
@@ -333,7 +346,97 @@ h1 {
   max-width: 18ch;
 }
 
-/* ---------- 2. what you can print ---------- */
+/* ---------- 2. the printer in 3D ----------
+   The stage holds the 3D page in an iframe. Its height is reserved here, in
+   --print-height, before anything is loaded, so the page below never jumps
+   when the frame arrives; the script reads the same number for the element.
+   The flat receipt is what you see while the 3D page loads, and what stays if
+   it cannot be drawn at all. Once the 3D page has arrived the script adds
+   "is-3d", which hides the flat one. */
+
+.three-body {
+  display: grid;
+  gap: clamp(20px, 3vw, 40px);
+  align-items: start;
+  /* The words sit under each other at the top of the row, instead of being
+     spread down the height of the tall stage beside them. */
+  align-content: start;
+}
+
+.three-sentence {
+  font-size: var(--lead);
+  line-height: 1.3;
+  max-width: 34ch;
+}
+
+.three-stage {
+  /* The height of the printer page itself: the frame is exactly as tall as
+     the page it holds, so no blank strip is left inside it. */
+  --print-height: 840px;
+  --torn: 12px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: calc(var(--print-height) + 14px);
+  padding: 0 0 14px;
+  background: var(--surface);
+  color: var(--ink);
+  overflow: hidden;
+}
+
+.three-stage tally-printer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: 100%;
+}
+
+.three-stage #printer-plain {
+  width: min(100%, 32rem);
+  padding: 0 clamp(8px, 2vw, 20px);
+}
+
+.three-stage.is-3d #printer-plain { visibility: hidden; }
+
+.three-controls {
+  display: grid;
+  gap: clamp(12px, 2vw, 16px);
+}
+
+.three-group {
+  display: grid;
+  gap: .4rem;
+}
+
+/* A plain label, the same weight as the editor's field labels. */
+.three-label {
+  font-size: var(--body);
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.three-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+}
+
+.chip {
+  padding: .35rem .7rem .45rem;
+}
+
+.three-snippet { margin: 0; }
+
+.three-note {
+  margin-top: clamp(16px, 2vw, 24px);
+  font-size: var(--small);
+  line-height: 1.5;
+  color: var(--ink);
+  max-width: 70ch;
+}
+
+/* ---------- 3. what you can print ---------- */
 
 .uses-body {
   display: grid;
@@ -347,7 +450,9 @@ h1 {
   align-content: start;
 }
 
-.pick {
+/* One chip shape for the example picks and the printer's three choices. */
+.pick,
+.chip {
   padding: .5rem .9rem .6rem;
   border: 0;
   background: var(--surface);
@@ -366,10 +471,13 @@ h1 {
   transition: background .15s ease, color .15s ease, transform .1s ease;
 }
 @media (hover: hover) {
-  .pick:hover { background: var(--ink); color: #fff; }
+  .pick:hover,
+  .chip:hover { background: var(--ink); color: #fff; }
 }
-.pick:active { transform: translateY(1px); }
-.pick[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.pick:active,
+.chip:active { transform: translateY(1px); }
+.pick[aria-pressed="true"],
+.chip[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 
 /* One column at every width: the receipt gets the whole torn shape and the
    fact goes below it, centred. */
@@ -385,13 +493,14 @@ h1 {
 }
 
 /* A receipt is real product interface, so it keeps a monospace face.
-   It is a white sheet of paper: the lines never wrap, and the type shrinks
-   to fit the sheet's own width (cqi) instead of pushing it sideways. The
-   --cols variable is the roll width in characters, set by the script. */
+   It is a white sheet of paper: the lines never wrap, and the type is sized
+   from the sheet's own width (cqi) so a line of characters fills the paper
+   instead of leaving a wide white margin beside it. The --cols variable is the
+   roll width in characters, set by the script. */
 .uses-receipt {
   font-family: var(--mono); /* taste-skill-ignore */
   background: var(--paper);
-  padding: 24px;
+  padding: clamp(16px, 3vw, 24px);
   width: min(100%, 32rem);
   justify-self: center;
   container-type: inline-size;
@@ -402,8 +511,10 @@ h1 {
 .uses-receipt .paper-line {
   display: block;
   white-space: pre;
-  font-size: min(1rem, calc(100cqi / (var(--cols, 42) * .63)));
-  line-height: 1.5;
+  /* The cap keeps type sane on a wide screen; below it, the width of the
+     sheet decides, so the longest line reaches the edge of the paper. */
+  font-size: min(1.5rem, calc(100cqi / (var(--cols, 42) * .62)));
+  line-height: 1.45;
 }
 
 .uses-fact {
@@ -413,7 +524,7 @@ h1 {
   justify-self: center;
 }
 
-/* ---------- 3. picture band ---------- */
+/* ---------- 4. picture band ---------- */
 
 .band {
   position: relative;
@@ -447,7 +558,7 @@ h1 {
   text-transform: uppercase;
 }
 
-/* ---------- 4. how it works ---------- */
+/* ---------- 5. how it works ---------- */
 
 .how-body {
   display: grid;
@@ -475,22 +586,19 @@ h1 {
 }
 
 /* Not four identical boxes: each step is a slip of paper at a different
-   place along the way, so they alternate ground, width and offset. */
+   place along the way, so they zigzag down the column. Every slip is a slip,
+   though: all four sit on the same surface, or half of them would look like
+   loose text that had lost its paper. */
 .step {
   --torn: 8px;
   display: grid;
   gap: .4rem;
   padding: clamp(16px, 2vw, 24px) clamp(16px, 2vw, 24px) clamp(24px, 3vw, 30px);
-}
-
-.step:nth-child(odd) {
   background: var(--surface);
-  margin-right: clamp(0px, 6vw, 48px);
 }
 
-.step:nth-child(even) {
-  margin-left: clamp(0px, 6vw, 48px);
-}
+.step:nth-child(odd) { margin-right: clamp(0px, 6vw, 48px); }
+.step:nth-child(even) { margin-left: clamp(0px, 6vw, 48px); }
 
 /* Each step shows the same receipt a little further along, printed in the
    same monospace face as the real thing. */
@@ -516,10 +624,10 @@ h1 {
   max-width: 34ch;
 }
 
-/* ---------- 5. what is inside ----------
+/* ---------- 6. what is inside ----------
    Six equal columns. Every tile spans six (one per row) on a phone, three
    from 720px (two per row) and two from 980px (three per row); the adverts
-   span three, so every row is filled exactly. */
+   span three and the 3D tile spans four, so every row is filled exactly. */
 
 .mosaic {
   display: grid;
@@ -641,7 +749,74 @@ h1 {
   color: var(--accent);
 }
 
-/* ---------- 6. start ---------- */
+/* The 3D tile draws the little machine itself: the ink body with the slot the
+   paper comes out of, and the paper hanging under it, ending in the one torn
+   edge. Flat colour only, the same shapes as the real element. */
+.printer-art {
+  position: relative;
+  display: block;
+  min-height: clamp(96px, 12vw, 140px);
+}
+
+.printer-art-body {
+  position: absolute;
+  left: 50%;
+  top: 2%;
+  width: 52%;
+  height: 44%;
+  transform: translateX(-50%);
+  background: var(--ink);
+}
+
+/* The slot, a flat bar cut out of the front of the machine. */
+.printer-art-body::after {
+  content: "";
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 16%;
+  height: 4px;
+  background: var(--surface);
+}
+
+.printer-art-paper {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: 40%;
+  height: 52%;
+  transform: translateX(-50%);
+  background: var(--paper);
+  clip-path: polygon(
+    0 0, 100% 0, 100% calc(100% - 6px),
+    92% 100%, 84% calc(100% - 6px), 76% 100%, 68% calc(100% - 6px),
+    60% 100%, 52% calc(100% - 6px), 44% 100%, 36% calc(100% - 6px),
+    28% 100%, 20% calc(100% - 6px), 12% 100%, 4% calc(100% - 6px), 0 100%
+  );
+}
+
+/* Two lines of a usage report, printed on a little sheet of paper with the
+   torn edge, in the same monospace face as the real receipt. */
+.usage-art {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  width: min(100%, 18rem);
+  padding: .5rem .7rem .9rem;
+  background: var(--paper);
+  font-size: var(--body);
+  line-height: 1.45;
+  white-space: pre;
+  color: var(--ink);
+  clip-path: polygon(
+    0 0, 100% 0, 100% calc(100% - 6px),
+    92% 100%, 84% calc(100% - 6px), 76% 100%, 68% calc(100% - 6px),
+    60% 100%, 52% calc(100% - 6px), 44% 100%, 36% calc(100% - 6px),
+    28% 100%, 20% calc(100% - 6px), 12% 100%, 4% calc(100% - 6px), 0 100%
+  );
+}
+
+/* ---------- 7. start ---------- */
 
 .start { padding-top: 0; }
 
@@ -684,6 +859,14 @@ h1 {
   gap: clamp(12px, 2vw, 18px);
   align-content: start;
   min-width: 0;
+}
+
+/* The options the tool takes, said in words under the panels. */
+.start-note {
+  font-size: var(--body);
+  line-height: 1.45;
+  color: var(--on-accent);
+  max-width: 78ch;
 }
 
 .snippet {
@@ -732,6 +915,7 @@ h1 {
 
 /* These controls are cut by a clip path, which also cuts an outline drawn
    outside them. So the focus ring is drawn just inside the edge instead. */
+.chip:focus-visible,
 .button:focus-visible, .pick:focus-visible, .copy:focus-visible {
   outline: 3px solid currentColor;
   outline-offset: -6px;
@@ -843,14 +1027,32 @@ h1 {
 }
 
 /* ---------- narrower screens ----------
-   On a phone the four section links no longer fit on the nav row, so they
-   are hidden and the wordmark stands alone. The receipt gets more of the
-   space back, since its type has to stay readable on a small screen. */
+   On a phone the section links wrap onto more than one row rather than
+   disappearing: every part of the page stays reachable. The four steps of
+   "How it works" lose their zigzag, because an offset this wide only eats the
+   line length. The two 1926 adverts get the full width, because at half a
+   phone screen their type is too small to read. */
+
+/* Narrower than two comfortable columns: the stage narrows, and the printer
+   page inside it grows taller as its option rows wrap. */
+@media (max-width: 979px) {
+  .three-stage { --print-height: 900px; }
+}
 
 @media (max-width: 719px) {
-  .nav-links { display: none; }
-  .uses-stage { padding: 12px 8px 24px; }
-  .uses-receipt { padding: 12px; }
+  .nav-links { gap: .35rem .9rem; }
+
+  .uses-stage { padding: 16px 16px 28px; }
+
+  .step:nth-child(odd),
+  .step:nth-child(even) {
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  .tile-ad { grid-column: span 6; }
+
+  .three-stage { --print-height: 940px; }
 }
 
 /* ---------- wider screens ---------- */
@@ -903,14 +1105,34 @@ h1 {
 
   .mosaic-tile { grid-column: span 2; }
   .tile-ad { grid-column: span 3; }
+  .tile-three { grid-column: span 4; }
 
   .start-field {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:
       "copy copy"
-      "figure panel";
+      "figure panel"
+      "note note";
   }
   .start-copy { grid-area: copy; }
   .start-figure { grid-area: figure; }
   .start-panel { grid-area: panel; }
+  .start-note { grid-area: note; }
+
+  /* The 3D stage keeps its full width; the words sit beside it. The code has
+     the full width underneath, so not one line of it has to wrap. */
+  .three-body {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-areas:
+      "stage sent"
+      "stage ctl";
+    /* The words start at the top and the room the tall stage needs is left
+       under them, not opened up between them. */
+    grid-template-rows: auto 1fr;
+    align-items: start;
+  }
+  .three-stage { grid-area: stage; }
+  .three-sentence { grid-area: sent; }
+  .three-controls { grid-area: ctl; }
+  .three-snippet { grid-column: 1 / -1; }
 }

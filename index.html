@@ -29,6 +29,7 @@
     <span class="wordmark-text">Tally</span>
   </a>
   <nav class="nav-links" aria-label="Sections">
+    <a href="#printer">3D printer</a>
     <a href="#uses">What you can print</a>
     <a href="#how">How it works</a>
     <a href="#inside">What is inside</a>
@@ -79,13 +80,82 @@ Extra shot 0.80</textarea>
     </div>
   </section>
 
-  <!-- 2. What you can print: pick one, the receipt swaps on the torn shape. -->
+  <!-- 2. The 3D printer: the real <tally-printer> element, holding a real
+       receipt. The element is loaded only when this section comes near the
+       screen, the space it needs is reserved in the CSS so nothing jumps, and
+       the plain <tally-receipt> below is what shows until then, and what stays
+       if the 3D page cannot load. -->
+  <section class="section three" id="printer">
+    <h2 class="head">The printer, in 3D</h2>
+
+    <div class="three-body">
+      <p class="three-sentence">The same receipt on a printer you can look around. Pick a finish, a paper and an ink, and it prints again.</p>
+
+      <div class="three-stage torn-box" id="printer-stage">
+        <tally-receipt id="printer-plain"></tally-receipt>
+      </div>
+
+      <div class="three-controls">
+        <div class="three-group" role="group" aria-labelledby="finish-label">
+          <p class="three-label" id="finish-label">Finish</p>
+          <div class="three-chips">
+            <button class="chip" type="button" data-finish="Graphite" aria-pressed="true">Graphite</button>
+            <button class="chip" type="button" data-finish="Ivory" aria-pressed="false">Ivory</button>
+            <button class="chip" type="button" data-finish="Red" aria-pressed="false">Red</button>
+            <button class="chip" type="button" data-finish="Blue" aria-pressed="false">Blue</button>
+          </div>
+        </div>
+        <div class="three-group" role="group" aria-labelledby="paper-label">
+          <p class="three-label" id="paper-label">Paper</p>
+          <div class="three-chips">
+            <button class="chip" type="button" data-paper="White" aria-pressed="true">White</button>
+            <button class="chip" type="button" data-paper="Canary" aria-pressed="false">Canary</button>
+            <button class="chip" type="button" data-paper="Rose" aria-pressed="false">Rose</button>
+            <button class="chip" type="button" data-paper="Mint" aria-pressed="false">Mint</button>
+          </div>
+        </div>
+        <div class="three-group" role="group" aria-labelledby="ink-label">
+          <p class="three-label" id="ink-label">Ink</p>
+          <div class="three-chips">
+            <button class="chip" type="button" data-ink="Black and red" aria-pressed="true">Black and red</button>
+            <button class="chip" type="button" data-ink="Blue" aria-pressed="false">Blue</button>
+            <button class="chip" type="button" data-ink="Violet" aria-pressed="false">Violet</button>
+            <button class="chip" type="button" data-ink="Green" aria-pressed="false">Green</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="snippet three-snippet">
+        <div class="snippet-top">
+          <span class="snippet-label">On a page</span>
+          <button class="copy" type="button" data-copy="#printer-code" aria-label="Copy the printer HTML">Copy</button>
+        </div>
+        <pre id="printer-code"><code>&lt;script type="module"&gt;
+  import "https://koryei.github.io/Tally/src/printer-element.js";
+&lt;/script&gt;
+
+&lt;tally-printer
+  finish="Graphite"
+  paper="White"
+  ink="Black and red"&gt;
+  &lt;script type="application/json"&gt;
+    { "title": "Tally Depot", "items": [{ "name": "Desk lamp", "price": 128 }] }
+  &lt;/script&gt;
+&lt;/tally-printer&gt;</code></pre>
+      </div>
+    </div>
+
+    <p class="three-note">The 3D page loads three.js from a CDN when it is viewed; the library itself has no dependencies. Without that page you get the flat receipt.</p>
+  </section>
+
+  <!-- 3. What you can print: pick one, the receipt swaps on the torn shape. -->
   <section class="section uses" id="uses">
     <h2 class="head">What you can print</h2>
     <div class="uses-body">
       <div class="uses-picks" role="group" aria-label="Examples">
         <button class="pick" type="button" aria-pressed="true" data-example="coffee">Coffee order</button>
         <button class="pick" type="button" aria-pressed="false" data-example="agent">Agent run</button>
+        <button class="pick" type="button" aria-pressed="false" data-example="usage">AI usage</button>
         <button class="pick" type="button" aria-pressed="false" data-example="shopping">Shopping list</button>
         <button class="pick" type="button" aria-pressed="false" data-example="split">Split bill</button>
         <button class="pick" type="button" aria-pressed="false" data-example="commits">Day of commits</button>
@@ -98,7 +168,7 @@ Extra shot 0.80</textarea>
     </div>
   </section>
 
-  <!-- 3. Picture band: the old registers edge to edge, a cobalt slab over the
+  <!-- 4. Picture band: the old registers edge to edge, a cobalt slab over the
        lower edge with one line of large type. -->
   <section class="band" aria-labelledby="band-head">
     <figure class="band-figure">
@@ -109,7 +179,7 @@ Extra shot 0.80</textarea>
     </div>
   </section>
 
-  <!-- 4. How it works: one tall picture, the same receipt further along in
+  <!-- 5. How it works: one tall picture, the same receipt further along in
        four stages stacked beside it. -->
   <section class="section how" id="how">
     <h2 class="head">How it works</h2>
@@ -119,27 +189,27 @@ Extra shot 0.80</textarea>
       </figure>
 
       <ol class="how-steps">
-        <li class="step">
+        <li class="step torn-box">
           <span class="step-art" data-ui aria-hidden="true">Corner Cafe
 Flat white  3.40</span>
           <h3>Written</h3>
           <p>You type a title and a few lines, or your app hands Tally an object.</p>
         </li>
-        <li class="step">
+        <li class="step torn-box">
           <span class="step-art" data-ui aria-hidden="true">Corner Cafe
 Flat white  3.40
 sent over MCP</span>
           <h3>Sent</h3>
           <p>The same data travels as JSON: over a function call, a web component, or the MCP tool.</p>
         </li>
-        <li class="step">
+        <li class="step torn-box">
           <span class="step-art" data-ui aria-hidden="true">Corner Cafe
 Flat white  3.40
 printing line by line</span>
           <h3>Printing</h3>
           <p>The paper comes out line by line, like a thermal printer, then settles.</p>
         </li>
-        <li class="step">
+        <li class="step torn-box">
           <span class="step-art" data-ui aria-hidden="true">Corner Cafe
 Flat white  3.40
 torn off the roll</span>
@@ -150,8 +220,8 @@ torn off the roll</span>
     </div>
   </section>
 
-  <!-- 5. What is inside: a mosaic with no empty cells. Two tall adverts shown
-       whole, and filled tiles for the real parts. The adverts come first so
+  <!-- 6. What is inside: a mosaic with no empty cells. Two tall adverts shown
+       whole, then filled tiles for the real parts, the widest tile first so
        every row of the grid is full at every width. -->
   <section class="section inside" id="inside">
     <h2 class="head">What is inside</h2>
@@ -165,6 +235,22 @@ torn off the roll</span>
         <img src="assets/ad-portability.jpg" width="900" height="1260" loading="lazy" decoding="async" alt="A 1926 Burroughs advert headed Portability Plus, showing a small portable adding machine">
         <figcaption class="caption">1926: portability plus, the machine you could carry.</figcaption>
       </figure>
+
+      <div class="mosaic-tile tile-three">
+        <span class="tile-art printer-art" aria-hidden="true">
+          <span class="printer-art-paper"></span>
+          <span class="printer-art-body"></span>
+        </span>
+        <h3>The printer, in 3D</h3>
+        <p>The same receipt on a printer you can look around. It is drawn with three.js from a CDN, loaded only when the section is on screen.</p>
+      </div>
+
+      <div class="mosaic-tile tile-usage">
+        <span class="tile-art usage-art" data-ui aria-hidden="true">Opus 1.5K     $1.25
+Haiku 620    $0.14</span>
+        <h3>Usage receipts</h3>
+        <p>usageReceipt turns token counts and costs into ordinary receipt data: one line per model, a Tokens line and a total.</p>
+      </div>
 
       <div class="mosaic-tile tile-feed">
         <span class="tile-art feed-art" aria-hidden="true"><span class="feed-slot"></span><span class="feed-light"></span></span>
@@ -204,7 +290,7 @@ torn off the roll</span>
     </div>
   </section>
 
-  <!-- 6. Start: a full cobalt field, the closing line, the install panel and
+  <!-- 7. Start: a full cobalt field, the closing line, the install panel and
        the 1912 machine large beside them. -->
   <section class="section start" id="start">
     <div class="start-field torn-box">
@@ -232,7 +318,16 @@ torn off the roll</span>
           </div>
           <pre id="mcp-code"><code>{ "mcpServers": { "tally": { "command": "npx", "args": ["-y", "github:koryei/Tally", "mcp"] } } }</code></pre>
         </div>
+        <div class="snippet">
+          <div class="snippet-top">
+            <span class="snippet-label">The 3D page</span>
+            <button class="copy" type="button" data-copy="#printer-cli" aria-label="Copy the printer command">Copy</button>
+          </div>
+          <pre id="printer-cli"><code>npx tally receipt.json --printer &gt; receipt.html</code></pre>
+        </div>
       </div>
+
+      <p class="start-note">The print_receipt tool also takes style: "printer" for the 3D page, madeBy to sign the receipt, link for a web address, and usage: a list of label, tokens and cost.</p>
     </div>
   </section>
 
