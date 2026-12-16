@@ -6,13 +6,15 @@
 
 import { toText } from './src/receipt.js';
 import { code128 } from './src/barcode.js';
+import { usageReceipt } from './src/usage.js';
 import './src/element.js';
 
 // ---------- small helpers ----------
 
-// A phone gets the narrow 58 mm roll, so the receipt's lines stay readable
-// instead of shrinking to a few pixels.
-const narrow = window.matchMedia('(max-width: 719px)');
+// A phone, or a window narrow enough that the receipt sits in a short column,
+// gets the narrow 58 mm roll. The wide roll would shrink to type you cannot
+// read; 32 characters keep the receipt the size of the paper it is drawn on.
+const narrow = window.matchMedia('(max-width: 979px)');
 const paperWidth = () => (narrow.matches ? 32 : 42);
 
 // Put text on the page as text, never as markup: a title like "<b>hi</b>"
@@ -104,6 +106,191 @@ if (printerEl && editor) {
   }
 }
 
+// ---------- the 3D printer ----------
+//
+// The 3D page is a page of its own inside a sandboxed frame, and that page
+// loads three.js from a CDN. So the element is fetched only once this section
+// comes near the screen, the space it will take is already reserved by the CSS
+// (--print-height) so nothing below it jumps, and the flat receipt that is on
+// the page from the start stays whenever the 3D page cannot be drawn.
+
+const threeStage = document.getElementById('printer-stage');
+const plainPrinter = document.getElementById('printer-plain');
+
+// A real receipt, laid out by the same library: this is what the printer
+// prints, and the snippet beside it is the shortest way to do the same.
+const THREE_RECEIPT = {
+  title: 'Tally Depot',
+  subtitle: '12 Low Street',
+  meta: [['Order', '42']],
+  items: [
+    { name: 'Desk lamp', price: 128 },
+    { name: 'Ink ribbon', qty: 2, price: 4.5 },
+  ],
+  totals: [['Tax', 13.7]],
+  footer: 'See you tomorrow',
+  width: 32,
+};
+
+// The three choices the element itself offers, and nothing else.
+const THREE_OPTIONS = { finish: 'Graphite', paper: 'White', ink: 'Black and red' };
+
+// A fresh copy every time, so the printer always redraws.
+const threeReceipt = () => ({
+  ...THREE_RECEIPT,
+  meta: THREE_RECEIPT.meta.map((pair) => [...pair]),
+  items: THREE_RECEIPT.items.map((item) => ({ ...item })),
+  totals: THREE_RECEIPT.totals.map((pair) => [...pair]),
+});
+
+// The reserved height comes from the CSS, so the frame and the space it
+// leaves behind can never disagree.
+function printHeight() {
+  const value = Number.parseFloat(getComputedStyle(threeStage).getPropertyValue('--print-height'));
+  return Number.isFinite(value) ? Math.round(value) : 860;
+}
+
+let three = null;
+let threeStarted = false;
+
+// Set every chosen option on the element and redraw it. The element reads its
+// options when it draws, so data is handed to it again to make it draw.
+function drawThree() {
+  if (!three) return;
+  for (const [key, value] of Object.entries(THREE_OPTIONS)) three.setAttribute(key, value);
+  three.data = threeReceipt();
+}
+
+// The snippet beside the printer is written from the same choices, so the code
+// a visitor copies is the code for the printer they are looking at.
+function writePrinterCode() {
+  const code = document.getElementById('printer-code');
+  if (!code) return;
+  const item = THREE_RECEIPT.items[0];
+  const order = `{ "title": ${JSON.stringify(THREE_RECEIPT.title)},`
+    + ` "items": [{ "name": ${JSON.stringify(item.name)}, "price": ${item.price} }] }`;
+  code.textContent = [
+    '<script type="module">',
+    '  import "https://koryei.github.io/Tally/src/printer-element.js";',
+    '</script>',
+    '',
+    '<tally-printer',
+    `  finish="${THREE_OPTIONS.finish}"`,
+    `  paper="${THREE_OPTIONS.paper}"`,
+    `  ink="${THREE_OPTIONS.ink}">`,
+    '  <script type="application/json">',
+    `    ${order}`,
+    '  </script>',
+    '</tally-printer>',
+  ].join('\n');
+}
+
+// The file src/printer.html imports to draw. If it cannot be fetched there is
+// no point covering the flat receipt with a page that could only show a
+// header and an empty stage.
+const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+
+async function threePageCanLoad() {
+  // Three.js comes from a CDN, so with no connection the 3D page cannot draw.
+  if (navigator.onLine === false) return false;
+  try {
+    const response = await fetch(THREE_URL, { mode: 'cors' });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+async function startThree() {
+  if (threeStarted) return;
+  threeStarted = true;
+  // The flat receipt is already on the page and stays there unless the 3D
+  // page can really be drawn.
+  if (!(await threePageCanLoad())) return;
+  try {
+    await import('./src/printer-element.js');
+  } catch {
+    // The element could not be fetched: the flat receipt stays, complete.
+    return;
+  }
+
+  const element = document.createElement('tally-printer');
+  element.setAttribute('made-by', 'Atrui');
+  element.setAttribute('height', String(printHeight()));
+  for (const [key, value] of Object.entries(THREE_OPTIONS)) element.setAttribute(key, value);
+
+  // The printer page itself could not be fetched. Take the frame away and
+  // leave the flat receipt that is already on the page.
+  element.addEventListener('tally:error', () => {
+    element.remove();
+    threeStage.classList.remove('is-3d');
+    three = null;
+    threeStarted = false;
+  });
+
+  // The flat receipt is what the visitor sees until the 3D page has arrived.
+  // Then it is hidden, so the two printers are never on top of each other.
+  threeStage.append(element);
+  three = element;
+  const frame = element.shadowRoot.querySelector('iframe');
+  frame.addEventListener('load', () => {
+    if (frame.srcdoc) threeStage.classList.add('is-3d');
+  });
+  element.data = threeReceipt();
+}
+
+if (threeStage) {
+  // The flat receipt is printed straight away, so the section is never empty
+  // and never has to wait for the 3D page to have something to show.
+  if (plainPrinter) {
+    plainPrinter.data = threeReceipt();
+    plainPrinter.print();
+  }
+
+  // Finish, paper, ink: one chip each. A chip only ever sets an option the
+  // element really has.
+  for (const chip of document.querySelectorAll('.three-chips .chip')) {
+    chip.addEventListener('click', () => {
+      const [key] = Object.keys(chip.dataset);
+      if (!(key in THREE_OPTIONS)) return;
+      THREE_OPTIONS[key] = chip.dataset[key];
+      for (const other of document.querySelectorAll(`.three-chips .chip[data-${key}]`)) {
+        other.setAttribute('aria-pressed', other === chip ? 'true' : 'false');
+      }
+      drawThree();
+      writePrinterCode();
+    });
+  }
+  writePrinterCode();
+
+  // Load the 3D page just before the section arrives on screen.
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        observer.disconnect();
+        startThree();
+      }
+    }, { rootMargin: '600px 0px' });
+    observer.observe(threeStage);
+  } else {
+    startThree();
+  }
+
+  // A phone turned on its side, or a window dragged wider, changes the height
+  // the CSS reserves for the frame. The element only reads its height when it
+  // is put on the page, so it is put there again.
+  const reheightThree = () => {
+    if (!three) return;
+    three.setAttribute('height', String(printHeight()));
+    three.remove();
+    threeStage.append(three);
+  };
+  for (const query of [narrow, window.matchMedia('(max-width: 719px)')]) {
+    if (typeof query.addEventListener === 'function') query.addEventListener('change', reheightThree);
+  }
+}
+
 // ---------- what you can print ----------
 
 // Five real uses. Each is a receipt the library itself lays out, plus one
@@ -135,6 +322,21 @@ const EXAMPLES = {
       body: 'Left to do:\ncheck the summary before sending.',
     },
     fact: 'Items without a price print just their name, so a run summary is a receipt too.',
+  },
+  usage: {
+    // Made by the real usageReceipt, so the rows, the Tokens line and the
+    // total are the library's own work. The numbers are invented, and the
+    // receipt says so.
+    data: usageReceipt({
+      title: 'AI usage',
+      period: 'Example: invented numbers',
+      rows: [
+        { label: 'Opus', tokens: 1500, cost: 1.25 },
+        { label: 'Haiku', tokens: 620, cost: 0.14 },
+        { label: 'Sonnet', tokens: 4200, cost: 2.8 },
+      ],
+    }),
+    fact: 'Every number here is an example. usageReceipt turns your own token counts and costs into the same receipt.',
   },
   shopping: {
     data: {
@@ -254,7 +456,7 @@ const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 if (!reduced.matches && 'IntersectionObserver' in window) {
   const parts = document.querySelectorAll(
-    '.hero-copy > *, .stage-inner > *, .section .head, .uses-body > *, .band-slab, .how-figure, .step, .mosaic-tile, .start-copy > *, .start-figure, .start-panel > *'
+    '.hero-copy > *, .stage-inner > *, .section .head, .three-body > *, .three-note, .uses-body > *, .band-slab, .how-figure, .step, .mosaic-tile, .start-copy > *, .start-figure, .start-panel > *'
   );
   parts.forEach((part, index) => {
     part.classList.add('enter');
