@@ -4,6 +4,7 @@
 //   tally receipt.json          print the receipt as text
 //   tally receipt.json --svg    print it as an SVG drawing
 //   tally receipt.json --html   print a standalone HTML page
+//   tally receipt.json --printer  print the 3D printer page
 //   tally receipt.json --send   also send it to the printer in TALLY_PRINTER
 //   tally mcp                   start the MCP server for AI agents
 //
@@ -14,17 +15,28 @@
 import { readFileSync } from 'node:fs';
 import net from 'node:net';
 import { toText, toSVG, toHTML, toEscPos } from '../src/receipt.js';
+import { toPrinterPage } from '../src/printer-page.js';
 
-const USAGE = `usage: tally <file.json> [--svg | --html] [--send]
+const USAGE = `usage: tally <file.json> [--svg | --html | --printer] [--send]
        tally mcp
 
   <file.json>  a receipt written as JSON
   --svg        output an SVG drawing instead of text
   --html       output a standalone HTML page instead of text
+  --printer    output the 3D printer page instead of text
+  --made-by    who made the receipt (with --printer)
+  --link       a link shown on the receipt (with --printer)
+  --finish     printer finish: Graphite, Ivory, Red or Blue
+  --paper      paper colour: White, Canary, Rose or Mint
+  --ink        ink colour: "Black and red", Blue, Violet or Green
   --send       also send the receipt to the printer at TALLY_PRINTER (host[:port])
   mcp          start the MCP server for AI agents
 
 The printer address is set by you, in TALLY_PRINTER, never by an agent.`;
+
+// These options carry a value in the next argument, e.g. --finish Ivory.
+const VALUE_FLAGS = ['--made-by', '--link', '--finish', '--paper', '--ink'];
+const KNOWN_FLAGS = ['--svg', '--html', '--printer', '--send', ...VALUE_FLAGS];
 
 function fail(message) {
   process.stderr.write(`tally: ${message}\n`);
@@ -61,10 +73,28 @@ if (argv[0] === 'mcp') {
   const { startServer } = await import('../mcp/server.js');
   startServer();
 } else {
-  const flags = new Set(argv.filter((arg) => arg.startsWith('-')));
-  const file = argv.find((arg) => !arg.startsWith('-'));
-  const known = ['--svg', '--html', '--send'];
-  const unknown = [...flags].filter((flag) => !known.includes(flag));
+  // Walk the arguments in order: a value flag swallows the next word, so
+  // --finish Ivory never mistakes Ivory for the receipt file.
+  const flags = new Set();
+  const values = {};
+  const positional = [];
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (!arg.startsWith('-')) {
+      positional.push(arg);
+      continue;
+    }
+    flags.add(arg);
+    if (VALUE_FLAGS.includes(arg)) {
+      const value = argv[i + 1];
+      if (value === undefined) fail(`${arg} needs a value\n\n${USAGE}`);
+      values[arg] = value;
+      i++;
+    }
+  }
+
+  const file = positional[0];
+  const unknown = [...flags].filter((flag) => !KNOWN_FLAGS.includes(flag));
 
   if (unknown.length) fail(`unknown option ${unknown[0]}\n\n${USAGE}`);
   if (!file) {
@@ -81,7 +111,15 @@ if (argv[0] === 'mcp') {
 
   // Rendering first means bad input is reported before anything is sent.
   try {
-    if (flags.has('--svg')) process.stdout.write(toSVG(data) + '\n');
+    if (flags.has('--printer')) {
+      process.stdout.write(toPrinterPage(data, {
+        madeBy: values['--made-by'],
+        link: values['--link'],
+        finish: values['--finish'],
+        paper: values['--paper'],
+        ink: values['--ink'],
+      }));
+    } else if (flags.has('--svg')) process.stdout.write(toSVG(data) + '\n');
     else if (flags.has('--html')) process.stdout.write(toHTML(data));
     else if (!flags.has('--send')) process.stdout.write(toText(data) + '\n');
   } catch (err) {

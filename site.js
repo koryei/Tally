@@ -10,6 +10,11 @@ import './src/element.js';
 
 // ---------- small helpers ----------
 
+// A phone gets the narrow 58 mm roll, so the receipt's lines stay readable
+// instead of shrinking to a few pixels.
+const narrow = window.matchMedia('(max-width: 719px)');
+const paperWidth = () => (narrow.matches ? 32 : 42);
+
 // Put text on the page as text, never as markup: a title like "<b>hi</b>"
 // should print as those characters.
 function paperLine(text) {
@@ -33,10 +38,10 @@ function parseLine(raw) {
 
 // ---------- the hero demo ----------
 
+const editor = document.getElementById('editor');
 const shopInput = document.getElementById('shop');
 const linesInput = document.getElementById('lines');
 const printerEl = document.getElementById('demo');
-const printButton = document.getElementById('print');
 const tearButton = document.getElementById('tear');
 const saveButton = document.getElementById('save');
 const paperButton = document.getElementById('paper');
@@ -52,25 +57,29 @@ const START_LINES = [
 
 if (linesInput && !linesInput.value.trim()) linesInput.value = START_LINES;
 
+// Only what the person wrote: no title is ever invented for them. The
+// printer component says what is wrong when the data cannot be printed.
 function readEditor() {
   const items = linesInput.value
     .split('\n')
     .map(parseLine)
     .filter(Boolean);
   return {
-    title: shopInput.value.trim() || 'Untitled',
+    title: shopInput.value.trim(),
     items,
     currency: 'USD',
-    width: 42,
+    width: paperWidth(),
   };
 }
 
-if (printerEl && printButton) {
+if (printerEl && editor) {
   // Start with the receipt already in the printer, so the paper is never blank.
   printerEl.data = readEditor();
   printerEl.print();
 
-  printButton.addEventListener('click', (event) => {
+  // Printing goes through the form's own submit, so the browser shows its
+  // required-field message when the top line is empty.
+  editor.addEventListener('submit', (event) => {
     event.preventDefault();
     printerEl.data = readEditor();
     printerEl.print();
@@ -111,7 +120,6 @@ const EXAMPLES = {
       ],
       totals: [['Tax', 0.54]],
       footer: 'See you tomorrow',
-      width: 42,
     },
     fact: 'Prices are added in whole cents, so two flat whites and tax land on an exact total.',
   },
@@ -125,7 +133,6 @@ const EXAMPLES = {
         { name: 'Wrote summary' },
       ],
       body: 'Left to do:\ncheck the summary before sending.',
-      width: 42,
     },
     fact: 'Items without a price print just their name, so a run summary is a receipt too.',
   },
@@ -138,7 +145,6 @@ const EXAMPLES = {
         { name: 'Lemons', qty: 3, price: 0.6 },
       ],
       totals: [['Bag', 0.1]],
-      width: 42,
     },
     fact: 'A line shows quantity times price, so three lemons read as one line, not three.',
   },
@@ -153,7 +159,6 @@ const EXAMPLES = {
       ],
       totals: [['Service', 4.65]],
       total: 51.15,
-      width: 42,
     },
     fact: 'Give a total and it is printed as given; leave it out and Tally adds every line for you.',
   },
@@ -167,7 +172,6 @@ const EXAMPLES = {
       ],
       footer: '3 commits, all pushed',
       barcode: 'PUSHED',
-      width: 42,
     },
     fact: 'A barcode is real Code 128, so a scanner reads the same text a person does.',
   },
@@ -180,8 +184,11 @@ const picks = [...document.querySelectorAll('.pick')];
 function showExample(key) {
   const example = EXAMPLES[key];
   if (!example || !exampleReceipt) return;
+  const width = paperWidth();
+  // The CSS sizes the lines from the roll width in characters.
+  exampleReceipt.style.setProperty('--cols', width);
   exampleReceipt.textContent = '';
-  for (const text of toText(example.data).split('\n')) {
+  for (const text of toText({ ...example.data, width }).split('\n')) {
     exampleReceipt.appendChild(paperLine(text));
   }
   exampleFact.textContent = example.fact;
@@ -194,6 +201,12 @@ for (const pick of picks) {
   pick.addEventListener('click', () => showExample(pick.dataset.example));
 }
 showExample('coffee');
+
+// A phone turned on its side, or a window dragged wider, gets the wide roll.
+narrow.addEventListener('change', () => {
+  const pressed = picks.find((pick) => pick.getAttribute('aria-pressed') === 'true');
+  if (pressed) showExample(pressed.dataset.example);
+});
 
 // ---------- the barcode tile ----------
 // The same Code 128 widths the receipt uses, drawn as one row of bars.

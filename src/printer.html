@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tally: type it and it prints</title>
+<style>
+h1{margin:0 0 12px;font-size:22px}
+nav{display:flex;gap:16px;margin:0 0 12px;font-size:14px}nav a{color:inherit}
+[hidden]{display:none!important}
+body{margin:0 auto;max-width:860px;padding:16px;font-family:var(--font-sans,system-ui,sans-serif);color:var(--foreground,#17181c)}
+#stage{position:relative;height:580px;border-radius:var(--radius,14px);overflow:hidden;background:#e6e4df}
+#stage canvas{display:block;width:100%;height:100%;cursor:text}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#line{flex:1 1 240px;min-width:0;height:48px;box-sizing:border-box;padding:0 14px;border:2px solid transparent;border-radius:10px;background:var(--secondary,#ecebe8);color:inherit;font:600 17px var(--font-sans,system-ui,sans-serif)}
+#line:focus-visible{outline:none;border-color:var(--ring,#2b5fd9)}
+button{height:48px;padding:0 16px;border:0;border-radius:10px;background:var(--secondary,#ecebe8);color:inherit;font:600 14px var(--font-sans,system-ui,sans-serif);cursor:pointer;transition:scale .15s ease-out}
+button:active{scale:.96}
+button:focus-visible{outline:3px solid var(--ring,#2b5fd9);outline-offset:2px}
+.sign{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px;font-size:14px}
+.sign label{display:flex;align-items:center;gap:8px}
+.sign input{height:36px;box-sizing:border-box;padding:0 10px;border:2px solid transparent;border-radius:8px;background:var(--secondary,#ecebe8);color:inherit;font:600 14px var(--font-sans,system-ui,sans-serif)}
+.sign input:focus-visible{outline:none;border-color:var(--ring,#2b5fd9)}
+#name{width:120px}#maker{width:110px}#link{width:220px}
+.credit{margin:14px 0 0;font-size:14px}.credit a{color:inherit}
+button:disabled{opacity:.45;cursor:default}
+.opts{display:flex;flex-wrap:wrap;gap:12px 24px;margin-top:14px;align-items:center;font-size:14px}
+.opts div{display:flex;gap:8px;align-items:center}
+.sw{width:28px;height:28px;padding:0;border-radius:50%}
+.sw[aria-pressed=true]{outline:3px solid var(--ring,#2b5fd9);outline-offset:2px}
+.opts button:not(.sw){height:32px;padding:0 12px}
+.opts button[aria-pressed=true]:not(.sw){background:var(--foreground,#17181c);color:var(--background,#fff)}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body>
+<h1>Type it, Tally prints it</h1>
+<!-- project -->
+<div id="stage"></div>
+<form class="bar" autocomplete="off">
+  <input id="line" aria-label="Line to print" placeholder="Type a line, then press Enter" maxlength="30">
+  <button type="submit">Print line</button>
+  <button type="button" data-act="total">Total</button>
+  <button type="button" data-act="tear">Tear off</button>
+  <button type="button" data-act="save">Save image</button>
+</form>
+<div class="sign">
+  <label>Name <input id="name" value="Tally" maxlength="12"></label>
+  <label>Made by <input id="maker" value="" maxlength="10"></label>
+  <label>Link <input id="link" value="" maxlength="28"></label>
+</div>
+<div class="opts">
+  <div data-group="demo">Fill with <button type="button" data-v="cafe">Sample</button></div>
+  <div data-group="body">Printer</div>
+  <div data-group="paper">Paper</div>
+  <div data-group="ink">Ink</div>
+  <div data-group="power"><button type="button" aria-pressed="true">Power on</button></div>
+  <div data-group="sound"><button type="button" data-v="on" aria-pressed="true">Sound on</button></div>
+</div>
+<p class="credit" hidden><span id="by"></span> <a id="repo" target="_blank" rel="noopener"></a></p>
+<script type="module">
+import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $ = (s) => document.querySelector(s);
+const stage = $("#stage"), input = $("#line");
+
+/* ---------- the receipt: what is printed, drawn dot by dot ---------- */
+const project = JSON.parse($("#receipt")?.textContent ?? "null");
+/* A receipt page knows its length up front, so its paper is made long enough (graphics cards stop near 16,000 dots). */
+const W = 640, H = Math.min(16384, Math.max(2048, (project?.steps.length ?? 0) * 66 + 600)), PX = 320, EDGE = 40, TIP = 54;
+const sheet = Object.assign(document.createElement("canvas"), { width: W, height: H });
+const base = Object.assign(document.createElement("canvas"), { width: W, height: H });
+const g = sheet.getContext("2d"), bg = base.getContext("2d");
+const scratch = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+const PAPER = { White: "#fbfaf5", Canary: "#fbe98a", Rose: "#f7c9c4", Mint: "#cde9d4" };
+const INK = { "Black and red": ["#1c1b20", "#c22b22"], Blue: ["#1d3c8f", "#1d3c8f"], Violet: ["#4b2d7f", "#4b2d7f"], Green: ["#1d5b3f", "#c22b22"] };
+const FINISH = { Graphite: 0x3c4046, Ivory: 0xd9d4c6, Red: 0xb4231f, Blue: 0x24478f };
+const look = { paper: "White", ink: "Black and red", body: "Graphite" };
+const MONO = "bold 14px Menlo, Consolas, 'DejaVu Sans Mono', monospace";
+const SCRIPT = "italic 700 38px 'Snell Roundhand', 'Apple Chancery', 'Segoe Script', cursive";
+let lines = [], cursorY = TIP, sum = 0;
+
+function seeded(n) { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); }
+
+/* Rasterise text small, then strike every lit pixel as a round dot of ink. */
+function strike(ctx, text, y, { font = MONO, dot = 2.25, color, align = "left", rows = 20, cut = 105 }) {
+  scratch.font = font;
+  const w = Math.max(1, Math.ceil(scratch.measureText(text).width) + 8);
+  scratch.canvas.width = w; scratch.canvas.height = rows + 12;
+  scratch.font = font; scratch.textBaseline = "alphabetic"; scratch.fillText(text, 4, rows);
+  const data = scratch.getImageData(0, 0, w, rows + 12).data;
+  const size = Math.min(dot, (W - 2 * EDGE) / (w - 8));
+  const x0 = align === "center" ? (W - w * size) / 2 : EDGE - 4 * size;
+  ctx.fillStyle = color;
+  for (let py = 0; py < rows + 12; py++) for (let px = 0; px < w; px++) {
+    if (data[(py * w + px) * 4 + 3] < cut) continue;
+    const k = seeded(px * 31 + py * 7 + text.length);
+    ctx.globalAlpha = .78 + k * .22;
+    ctx.beginPath();
+    ctx.arc(x0 + px * size + (k - .5) * .35, y + py * size, size * .62, 0, 7);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  return x0 + (w - 4) * size;
+}
+
+const heightOf = (line) => ({ title: 124, total: 66, barcode: 84, bars: 84, rule: 22, gap: 24 }[line.kind] ?? 40);
+const columns = 28;
+function leader(name, value, width = columns) {
+  const room = width - value.length - 2;
+  const left = name.slice(0, room);
+  return left + " " + ".".repeat(Math.max(1, width - left.length - value.length - 2)) + " " + value;
+}
+
+/* Code 39, digits only, so the bars really scan: they read as the total in cents. */
+const CODE39 = { 0: "nnnwwnwnn", 1: "wnnwnnnnw", 2: "nnwwnnnnw", 3: "wnwwnnnnn", 4: "nnnwwnnnw", 5: "wnnwwnnnn", 6: "nnwwwnnnn", 7: "nnnwnnwnw", 8: "wnnwnnwnn", 9: "nnwwnnwnn", "*": "nwnnwnwnn" };
+function barcode(ctx, digits, y, color) {
+  const symbols = [..."*" + digits + "*"];
+  const fit = Math.min(1, (W - 2 * EDGE) / (symbols.length * 58));
+  const narrow = 4 * fit, wide = 10 * fit;
+  let x = (W - (symbols.length * (6 * narrow + 3 * wide + narrow) - narrow)) / 2;
+  ctx.fillStyle = color;
+  for (const symbol of symbols) {
+    [...CODE39[symbol]].forEach((size, i) => {
+      const width = size === "w" ? wide : narrow;
+      if (i % 2 === 0) ctx.fillRect(x, y, width, 64);
+      x += width;
+    });
+    x += narrow;
+  }
+}
+
+/* Alternating bar and space widths, as src/barcode.js produces them. */
+function bars(ctx, widths, y, color) {
+  const units = widths.reduce((sum, width) => sum + width, 0);
+  const unit = Math.min(3, (W - 2 * EDGE) / units);
+  let x = (W - units * unit) / 2;
+  ctx.fillStyle = color;
+  widths.forEach((width, i) => {
+    if (i % 2 === 0) ctx.fillRect(x, y, width * unit, 64);
+    x += width * unit;
+  });
+}
+
+const field = (id) => $("#" + id).value.trim();
+
+function drawLine(ctx, line, y) {
+  const [dark, red] = INK[look.ink];
+  const centred = (text) => strike(ctx, text, y, { color: dark, align: "center" });
+  if (line.kind === "title") return strike(ctx, line.brand ? field("name") || "Tally" : line.text, y + 6, { font: SCRIPT, dot: 2.6, rows: 40, cut: 55, color: red, align: "center" });
+  if (line.kind === "sub") return centred(line.text.toUpperCase());
+  if (line.kind === "made") return centred(`Made with love by ${field("maker")}`);
+  if (line.kind === "link") return centred(field("link"));
+  if (line.kind === "barcode") return barcode(ctx, line.value, y + 28, dark);
+  if (line.kind === "bars") return bars(ctx, line.widths, y + 28, dark);
+  if (line.kind === "rule") return strike(ctx, "-".repeat(columns), y - 8, { color: dark });
+  if (line.kind === "figure") return strike(ctx, leader(line.name, line.value), y, { color: red });
+  if (line.kind === "total") return strike(ctx, leader("TOTAL", line.value, 20), y, { color: red, dot: 3.1 });
+  if (line.kind === "item") return strike(ctx, leader(line.name, line.value), y, { color: dark });
+  return strike(ctx, line.text || " ", y, { color: dark });
+}
+
+function blank(ctx) {
+  ctx.fillStyle = PAPER[look.paper];
+  ctx.fillRect(0, 0, W, H);
+  for (let x = 0; x < W; x += 20) { // the torn top edge
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 10, 13); ctx.lineTo(x + 20, 0); ctx.fill();
+    ctx.globalCompositeOperation = "source-over";
+  }
+}
+
+let headX = EDGE;
+function compose() {
+  g.clearRect(0, 0, W, H);
+  g.drawImage(base, 0, 0);
+  const text = input.value;
+  headX = (text ? drawLine(g, lines.length ? { kind: "text", text } : { kind: "title", text }, cursorY) : 0) || (lines.length ? EDGE : W / 2);
+  texture.needsUpdate = true;
+  feedTarget = cursorY + (lines.length ? 108 : 172);
+}
+
+function redraw() {
+  blank(bg);
+  let y = TIP;
+  for (const line of lines) { drawLine(bg, line, y); y += heightOf(line); }
+  cursorY = y;
+  compose();
+}
+
+function add(line) {
+  if (cursorY > H - 240) tear();
+  lines.push(line);
+  drawLine(bg, line, cursorY);
+  cursorY += heightOf(line);
+  compose();
+  swing += 1.1; sound("feed");
+}
+
+/* A line ending in a number is an item; its price joins the total. */
+function commit(raw) {
+  const text = raw.trimEnd();
+  if (!lines.length) return add(text && text !== field("name") ? { kind: "title", text } : { kind: "title", brand: true });
+  const match = text.match(/^(.*\S)\s+\$?(\d+(?:\.\d{1,2})?)$/);
+  if (!match) return add(text ? { kind: "text", text } : { kind: "gap", text: "" });
+  sum += Number(match[2]);
+  add({ kind: "item", name: match[1], value: "$" + Number(match[2]).toFixed(2) });
+}
+
+/* ---------- the machine ---------- */
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.append(renderer.domElement);
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture;
+scene.environmentIntensity = .55;
+const camera = new THREE.PerspectiveCamera(30, 1, .1, 60);
+const sun = new THREE.DirectionalLight(0xffffff, 1.7);
+sun.position.set(-3.5, 8, 4.5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 9;
+Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 6, bottom: -4 });
+scene.add(sun, new THREE.HemisphereLight(0xffffff, 0x777066, .55));
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: .2 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+const shell = new THREE.MeshPhysicalMaterial({ color: FINISH.Graphite, roughness: .52, metalness: .08, clearcoat: .25, clearcoatRoughness: .5 });
+const lid = shell.clone(); lid.roughness = .36;
+const hole = new THREE.MeshStandardMaterial({ color: 0x0b0c0e, roughness: .9 });
+const steel = new THREE.MeshStandardMaterial({ color: 0xc9ccd2, roughness: .28, metalness: .95 });
+const printer = new THREE.Group(); scene.add(printer);
+function part(w, h, d, r, material, x, y, z, parent = printer) {
+  const mesh = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 5, r), material);
+  mesh.position.set(x, y, z); mesh.castShadow = mesh.receiveShadow = true; parent.add(mesh);
+  return mesh;
+}
+part(3.04, .14, 3.0, .06, hole, 0, .07, .02);                 // foot plate
+part(3.2, .92, 3.2, .2, shell, 0, .58, 0);                    // lower body
+part(3.2, .72, 1.75, .2, shell, 0, 1.2, -.72);                // paper bay
+const cover = part(3.06, .34, 1.62, .15, lid, 0, 1.13, .76);  // sloping front cover
+cover.rotation.x = .25;
+part(2.74, .05, .24, .02, hole, 0, 1.56, -.46);               // paper slot
+for (const x of [-1.47, 1.47]) part(.22, .14, .95, .06, lid, x, 1.6, -.62); // paper guides
+part(.22, .1, .42, .04, hole, 1.47, 1.69, -.9);                // cover latch
+part(2.9, .025, .025, .01, hole, 0, .93, 1.6);                // seam under the cover
+const teeth = new THREE.Shape([new THREE.Vector2(-1.34, 0)]);
+for (let i = 0; i < 36; i++) { const x = -1.34 + i * (2.68 / 36); teeth.lineTo(x + .038, .075); teeth.lineTo(x + .0753, 0); }
+teeth.lineTo(1.34, -.05); teeth.lineTo(-1.34, -.05);
+const bar = new THREE.Mesh(new THREE.ExtrudeGeometry(teeth, { depth: .02, bevelEnabled: false }), steel);
+bar.position.set(0, 1.6, -.36); bar.castShadow = true; printer.add(bar);
+const head = part(.2, .09, .1, .03, hole, 0, 1.61, -.39);
+part(.04, .03, .02, .008, steel, 0, .05, .05, head);
+
+function label(text, w, h, color, font) {
+  const c = Object.assign(document.createElement("canvas"), { width: 1024, height: Math.round(1024 * h / w) });
+  const x = c.getContext("2d");
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map, transparent: true, roughness: .35, metalness: .4 }));
+  mesh.userData.write = (words) => {
+    x.clearRect(0, 0, c.width, c.height);
+    x.fillStyle = color; x.font = font; x.textAlign = "center"; x.textBaseline = "middle";
+    x.fillText(words, c.width / 2, c.height / 2, c.width * .97);
+    map.needsUpdate = true;
+  };
+  mesh.userData.write(text);
+  return mesh;
+}
+const brand = label("TALLY", 1.6, .36, "#eef0f4", "700 180px system-ui, sans-serif");
+brand.rotation.x = -Math.PI / 2; brand.position.set(0, .176, .12); cover.add(brand);
+const signature = label("", 1.7, .19, "#d5d8dd", "500 76px system-ui, -apple-system, 'Helvetica Neue', sans-serif");
+signature.position.set(-.5, .62, 1.606); printer.add(signature);
+const address = label("", 1.7, .13, "#9aa0a8", "600 58px system-ui, sans-serif");
+address.position.set(-.5, .42, 1.606); printer.add(address);
+
+part(.46, .5, .05, .05, hole, 1.05, .56, 1.585);              // switch surround
+const rocker = new THREE.Group(); rocker.position.set(1.05, .56, 1.625); printer.add(rocker);
+part(.34, .4, .08, .035, lid, 0, 0, 0, rocker);
+for (const [mark, y] of [["I", .095], ["O", -.095]]) {
+  const face = label(mark, .16, .16, "#eef0f4", "700 720px system-ui, sans-serif");
+  face.position.set(0, y, .042); rocker.add(face);
+}
+rocker.rotation.x = -.3;                                      // top pressed in: on
+
+function engrave() {
+  const name = field("name") || "Tally", maker = field("maker"), link = field("link");
+  brand.userData.write(name.toUpperCase());
+  signature.userData.write(maker ? `Made with love by ${maker}` : "");
+  address.userData.write(link);
+  $("#by").textContent = maker ? `Made with love by ${maker}` : "";
+  $(".credit").hidden = !maker && !link;
+  const repo = $("#repo"), safe = /^[\w-]+(\.[\w-]+)+(\/[\w.\/-]*)?$/.test(link);
+  repo.textContent = link;
+  if (safe) repo.href = "https://" + link; else repo.removeAttribute("href");
+}
+
+/* ---------- the paper: a strip that rises, bends and sways ---------- */
+const texture = new THREE.CanvasTexture(sheet);
+texture.colorSpace = THREE.SRGBColorSpace;
+texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+const paperMaterial = new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide, alphaTest: .5, vertexColors: true, toneMapped: false });
+const ROWS = 90, COLS = 8, PW = 2.45;
+function strip() {
+  const geometry = new THREE.PlaneGeometry(PW, 1, COLS, ROWS);
+  geometry.setAttribute("color", new THREE.BufferAttribute(new Float32Array(geometry.attributes.position.count * 3), 3));
+  const mesh = new THREE.Mesh(geometry, paperMaterial);
+  mesh.frustumCulled = false;
+  return mesh;
+}
+let paper = strip(); printer.add(paper);
+let feed = 0, feedSpeed = 0, feedTarget = 0, swing = 0, sway = 0, jolt = 0, fallen = [];
+
+function shape() {
+  const length = Math.max(.02, feed / PX), step = length / ROWS;
+  const spine = [{ y: 1.55, z: -.46, a: .06 }];
+  for (let i = 1; i <= ROWS; i++) {
+    const s = i * step, curl = Math.max(0, s - 3.4);
+    const a = .06 + s * .035 + curl * curl * .42 + sway * .05 * s;
+    const prev = spine[i - 1];
+    spine.push({ y: prev.y + Math.cos(a) * step, z: prev.z - Math.sin(a) * step, a });
+  }
+  const pos = paper.geometry.attributes.position, uv = paper.geometry.attributes.uv, col = paper.geometry.attributes.color;
+  for (let r = 0; r <= ROWS; r++) {
+    const i = ROWS - r, p = spine[i], s = i * step;
+    const light = Math.min(1, .8 + s * 1.1) * Math.max(.62, 1 - Math.max(0, p.a - .25) * .28);
+    for (let c = 0; c <= COLS; c++) {
+      const n = r * (COLS + 1) + c, x = c / COLS - .5;
+      pos.setXYZ(n, x * PW, p.y, p.z + x * x * .11);
+      uv.setXY(n, c / COLS, 1 - (feed - s * PX) / H);
+      const edge = light * (1 - x * x * .22);
+      col.setXYZ(n, edge, edge, edge);
+    }
+  }
+  pos.needsUpdate = uv.needsUpdate = col.needsUpdate = true;
+}
+
+function tear() {
+  if (!lines.length && !input.value) return;
+  if (!calm) {
+    const keep = Object.assign(document.createElement("canvas"), { width: W, height: H });
+    keep.getContext("2d").drawImage(sheet, 0, 0);
+    const map = texture.clone(); map.source = new THREE.Source(keep); map.needsUpdate = true;
+    const old = paper;
+    old.material = paperMaterial.clone(); old.material.map = map; old.material.transparent = true;
+    fallen.push({ mesh: old, t: 0, side: Math.random() < .5 ? -1 : 1 });
+    paper = strip(); printer.add(paper);
+  }
+  lines = []; sum = 0; feed = 0; feedSpeed = 0;
+  blank(bg); cursorY = TIP; compose(); sound("tear");
+}
+
+/* ---------- sound, made on the spot ---------- */
+let audio, quiet = false;
+function sound(kind) {
+  if (quiet || !audio || audio.state !== "running") return;
+  const length = { strike: .022, feed: .13, tear: .22, power: .035 }[kind];
+  const buffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * length), audio.sampleRate);
+  const d = buffer.getChannelData(0);
+  for (let i = 0; i < d.length; i++) {
+    const fade = 1 - i / d.length;
+    d[i] = (Math.random() * 2 - 1) * fade * fade * (kind === "feed" ? Math.sign(Math.sin(i / audio.sampleRate * 2 * Math.PI * 95)) : 1);
+  }
+  const source = audio.createBufferSource(), filter = audio.createBiquadFilter(), gain = audio.createGain();
+  filter.type = "bandpass"; filter.frequency.value = { strike: 2600, feed: 900, tear: 3800, power: 1400 }[kind]; filter.Q.value = .9;
+  gain.gain.value = { strike: .35, feed: .22, tear: .3, power: .8 }[kind];
+  source.buffer = buffer; source.connect(filter).connect(gain).connect(audio.destination); source.start();
+}
+const wake = () => { audio ??= new AudioContext(); audio.resume(); };
+addEventListener("pointerdown", wake); addEventListener("keydown", wake);
+
+/* ---------- typing ---------- */
+let demoRun = 0;
+input.addEventListener("input", () => { compose(); jolt = 1; swing += (Math.random() - .5) * .25; sound("strike"); });
+$("form").addEventListener("submit", (e) => { e.preventDefault(); demoRun++; const v = input.value; input.value = ""; commit(v); });
+function total() {
+  if (!on || !lines.length || lines.at(-1).kind === "link") return;
+  if (!["rule", "figure"].includes(lines.at(-1).kind)) add({ kind: "rule" });
+  add({ kind: "total", value: "$" + sum.toFixed(2) });
+  add({ kind: "barcode", value: String(Math.round(sum * 100)) });
+  if (field("maker")) add({ kind: "made" });
+  if (field("link")) add({ kind: "link" });
+}
+
+let on = true;
+function power(next) {
+  on = next; demoRun++;
+  input.value = ""; compose();
+  input.disabled = !on;
+  input.placeholder = on ? "Type a line, then press Enter" : "The printer is off";
+  document.querySelectorAll('[type="submit"], [data-act="total"]').forEach((b) => (b.disabled = !on));
+  const key = document.querySelector('[data-group="power"] button');
+  key.textContent = on ? "Power on" : "Power off"; key.setAttribute("aria-pressed", String(on));
+  rocker.rotation.x = on ? -.3 : .3;
+  jolt = 1; sound("power");
+}
+
+const DEMOS = {
+  cafe: [["title", "Corner Cafe"], ["sub", "12 Low Street"], ["rule"], ["item", "Flat white, oat", "$6.80"], ["item", "Almond croissant", "$3.20"], ["rule"], ["total", "$10.00"]],
+};
+const pause = (ms) => new Promise((done) => setTimeout(done, calm ? 0 : ms));
+/* A step is [kind, ...values]; see the printer page section of SPEC.md. */
+function lineFor([kind, first, second]) {
+  if (kind === "item" || kind === "figure") return { kind, name: first, value: second };
+  if (kind === "total") return { kind, value: first };
+  if (kind === "bars") return { kind, widths: first };
+  return { kind, text: first ?? "" };
+}
+async function typeOut(run, words) {
+  for (let i = 1; i <= words.length; i++) {
+    if (run !== demoRun) return;
+    input.value = words.slice(0, i); compose(); jolt = .7; sound("strike"); await pause(14);
+  }
+  input.value = "";
+}
+async function demo(name) {
+  if (!on) power(true);
+  const run = ++demoRun;
+  input.value = ""; tear(); await pause(350);
+  for (const step of DEMOS[name]) {
+    const [kind, first, second] = step;
+    if (kind === "item" || kind === "text") await typeOut(run, kind === "item" ? `${first} ${second}` : first);
+    if (run !== demoRun) return;
+    add(lineFor(step));
+    await pause(120);
+  }
+}
+
+/* ---------- controls ---------- */
+document.querySelector('[data-act="total"]').onclick = () => { demoRun++; total(); };
+document.querySelector('[data-act="tear"]').onclick = () => { demoRun++; input.value = ""; tear(); };
+document.querySelector('[data-act="save"]').onclick = () => {
+  const out = Object.assign(document.createElement("canvas"), { width: W, height: cursorY + 50 });
+  out.getContext("2d").drawImage(base, 0, 0);
+  Object.assign(document.createElement("a"), { href: out.toDataURL("image/png"), download: "tally-receipt.png" }).click();
+};
+document.querySelector('[data-group="demo"]').onclick = (e) => { if (e.target.dataset.v) demo(e.target.dataset.v); };
+document.querySelector('[data-group="sound"] button').onclick = (e) => {
+  quiet = !quiet; e.target.textContent = quiet ? "Sound off" : "Sound on"; e.target.setAttribute("aria-pressed", String(!quiet));
+};
+const swatches = { body: FINISH, paper: PAPER, ink: INK };
+for (const [group, choices] of Object.entries(swatches)) {
+  const box = document.querySelector(`[data-group="${group}"]`);
+  for (const [name, value] of Object.entries(choices)) {
+    const b = Object.assign(document.createElement("button"), { type: "button", className: "sw", title: name });
+    b.setAttribute("aria-label", `${box.firstChild.textContent.trim()}: ${name}`);
+    b.setAttribute("aria-pressed", String(look[group] === name));
+    b.style.background = group === "body" ? `#${value.toString(16).padStart(6, "0")}` : group === "ink" ? value[0] : value;
+    b.onclick = () => {
+      look[group] = name;
+      box.querySelectorAll(".sw").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      if (group === "body") {
+        shell.color.set(value); lid.color.set(value);
+        printer.traverse((o) => { if (o.material?.map && o.material !== paper.material) o.material.color.set(name === "Ivory" ? 0x33363c : 0xffffff); });
+      }
+      else redraw();
+    };
+    box.append(b);
+  }
+}
+document.querySelector('[data-group="power"] button').onclick = () => power(!on);
+for (const id of ["name", "maker", "link"]) $("#" + id).addEventListener("input", () => { engrave(); redraw(); });
+
+const ray = new THREE.Raycaster();
+function onSwitch(e) {
+  const r = renderer.domElement.getBoundingClientRect();
+  ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+  return ray.intersectObject(rocker, true).length > 0;
+}
+renderer.domElement.addEventListener("click", (e) => (onSwitch(e) ? power(!on) : input.focus({ preventScroll: true })));
+renderer.domElement.addEventListener("pointermove", (e) => (renderer.domElement.style.cursor = onSwitch(e) ? "pointer" : "text"));
+
+/* ---------- run ---------- */
+function size() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+function aim() {
+  const back = Math.max(1, .86 / camera.aspect), long = THREE.MathUtils.clamp((feed / PX - 1.9) / 1.1, 0, 1.4);
+  camera.position.set(0, 2.05 + 2.55 * back + long * .55, 9.2 * back * (1 + long * .18));
+  camera.lookAt(0, 1.72 + long * .55, -.3);
+}
+new ResizeObserver(size).observe(stage);
+
+let last = performance.now();
+renderer.setAnimationLoop((now) => {
+  const dt = Math.min(.032, (now - last) / 1000); last = now;
+  if (calm) { feed = feedTarget; sway = 0; jolt = 0; }
+  else {
+    feedSpeed += ((feedTarget - feed) * 150 - feedSpeed * 21) * dt;
+    feed += feedSpeed * dt;
+    swing += (-sway * 60 - swing * 4.2) * dt;
+    sway += swing * dt;
+    jolt = Math.max(0, jolt - dt * 9);
+  }
+  const moving = Math.abs(feedTarget - feed) > 1.5;
+  aim();
+  printer.position.y = (moving ? Math.sin(now / 14) * .004 : 0) + jolt * .006;
+  head.visible = input.value.length > 0;
+  head.position.x += (((headX / W) - .5) * PW - head.position.x) * Math.min(1, dt * 30);
+  shape();
+  fallen = fallen.filter((f) => {
+    f.t += dt;
+    f.mesh.position.set(f.side * f.t * f.t * 2.4, f.t * 3.4 - f.t * f.t * 1.2, f.t * .9);
+    f.mesh.rotation.z = -f.side * f.t * .5;
+    f.mesh.material.opacity = Math.max(0, 1 - Math.max(0, f.t - .35) * 2);
+    if (f.t < .85) return true;
+    printer.remove(f.mesh); f.mesh.geometry.dispose(); f.mesh.material.map.dispose(); f.mesh.material.dispose();
+    return false;
+  });
+  renderer.render(scene, camera);
+});
+/* A receipt page carries its receipt as data: show only the printer and that receipt. */
+if (project) {
+  DEMOS.page = project.steps;
+  document.title = `${project.name}: receipt`;
+  $("h1").textContent = `${project.name} receipt`;
+  $("#maker").value = project.madeBy ?? "";
+  $("#link").value = project.link ?? "";
+  for (const s of ["#line", '[type="submit"]', '[data-act="total"]', '[data-act="tear"]', ".sign", '[data-group="demo"]']) $(s).hidden = true;
+  const again = Object.assign(document.createElement("button"), { type: "button", textContent: "Print again" });
+  again.onclick = () => demo("page");
+  $(".bar").prepend(again);
+  for (const [group, choice] of [["body", project.finish], ["paper", project.paper], ["ink", project.ink]]) {
+    document.querySelector(`[data-group="${group}"] [title="${choice}"]`)?.click();
+  }
+}
+engrave(); blank(bg); compose(); demo(project ? "page" : "cafe");
+</script>
+</body></html>

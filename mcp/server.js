@@ -14,12 +14,20 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import net from 'node:net';
 import { toText, toHTML, toEscPos } from '../src/receipt.js';
+import { usageReceipt } from '../src/usage.js';
+import { toPrinterPage } from '../src/printer-page.js';
 
 const SERVER_INFO = { name: 'tally', version: '0.1.0' };
 const DEFAULT_PROTOCOL = '2025-06-18';
 
-// The shape of a receipt, described for the agent. `send` is ours: it asks the
-// person's printer to print it. There is deliberately no address or path here.
+// How the receipt is shown: flat paper (the default), or the 3D printer page.
+const STYLES = ['paper', 'printer'];
+
+// The shape of a receipt, described for the agent. These are ours, not the
+// receipt's: they ask for a printer, a style, usage rows and the person's name.
+// There is deliberately no address or path here.
+const OWN_FIELDS = ['send', 'style', 'usage', 'madeBy', 'link'];
+
 const INPUT_SCHEMA = {
   type: 'object',
   properties: {
@@ -56,6 +64,22 @@ const INPUT_SCHEMA = {
     footer: { type: 'string' },
     barcode: { type: 'string', description: 'Printable ASCII text, printed as a Code 128 barcode.' },
     width: { type: 'integer', enum: [32, 42, 48], description: 'Characters per line.' },
+    usage: {
+      type: 'array',
+      description: 'AI usage rows; each becomes an item and they add up to the Tokens line.',
+      items: {
+        type: 'object',
+        properties: {
+          label: { type: 'string' },
+          tokens: { type: 'number', minimum: 0 },
+          cost: { type: 'number', minimum: 0 },
+        },
+        required: ['label', 'tokens', 'cost'],
+      },
+    },
+    style: { type: 'string', enum: STYLES, description: 'How it is shown: "paper" (default) or "printer", the 3D printer page.' },
+    madeBy: { type: 'string', description: 'The person the receipt is from; printed in the footer.' },
+    link: { type: 'string', description: 'A web address printed on the printer page.' },
     send: { type: 'boolean', description: 'Also send it to the printer the person configured (TALLY_PRINTER).' },
   },
   required: ['title'],
@@ -64,7 +88,8 @@ const INPUT_SCHEMA = {
 const TOOLS = [{
   name: 'print_receipt',
   description: 'Print a short receipt for the person: what was done, what was bought, what is left. '
-    + 'Returns the receipt as text and saves an HTML copy. Set send to true to print it on their printer.',
+    + 'Returns the receipt as text and saves an HTML copy. Usage rows become the items and the Tokens line. '
+    + 'Set style to "printer" for the 3D printer page, and send to true to print it on their printer.',
   inputSchema: INPUT_SCHEMA,
 }];
 
@@ -108,6 +133,31 @@ function saveHTML(html) {
   return path;
 }
 
+function styleOf(value) {
+  if (value === undefined || value === null || value === '') return 'paper';
+  if (!STYLES.includes(value)) {
+    throw new Error(`style: must be one of ${STYLES.map((s) => `"${s}"`).join(', ')}`);
+  }
+  return value;
+}
+
+// The line that signs a receipt. One spelling for paper and for the page.
+const signature = (madeBy) => 'Made with love by ' + madeBy;
+
+// Usage rows are turned into receipt lines by the same helper the library
+// uses, so the paper receipt and the printer page agree on every number.
+function withUsage(data, usage, madeBy) {
+  if (usage === undefined) return data;
+  const fromUsage = usageReceipt({ title: data.title, rows: usage, madeBy });
+  const merged = {
+    ...data,
+    meta: [...fromUsage.meta, ...(data.meta || [])],
+    items: [...fromUsage.items, ...(data.items || [])],
+  };
+  if (fromUsage.footer && merged.footer === undefined) merged.footer = fromUsage.footer;
+  return merged;
+}
+
 // One tool call. Everything wrong with the input becomes an isError result, so
 // the agent sees the reason and can fix it.
 async function callTool(params) {
@@ -120,17 +170,31 @@ async function callTool(params) {
   // sends (a printer address, a path) is dropped, not honoured.
   const data = {};
   for (const key of Object.keys(INPUT_SCHEMA.properties)) {
-    if (key !== 'send' && args[key] !== undefined) data[key] = args[key];
+    if (!OWN_FIELDS.includes(key) && args[key] !== undefined) data[key] = args[key];
   }
   const send = args.send === true;
+  const madeBy = args.madeBy === undefined || args.madeBy === null ? '' : String(args.madeBy);
+  const link = args.link === undefined || args.link === null ? '' : String(args.link);
 
   let text;
   let html;
   let bytes;
   try {
-    text = toText(data);
-    html = toHTML(data);
-    if (send) bytes = toEscPos(data);
+    const style = styleOf(args.style);
+    const receipt = withUsage(data, args.usage, madeBy);
+    // The person's name signs the receipt, unless they wrote their own footer.
+    if (madeBy && receipt.footer === undefined) receipt.footer = signature(madeBy);
+    text = toText(receipt);
+    if (style === 'printer') {
+      // The printer page draws the signature as its own "made" step, so the
+      // same words must not also appear as a footer line: once is enough.
+      const page = { ...receipt };
+      if (madeBy && page.footer === signature(madeBy)) delete page.footer;
+      html = toPrinterPage(page, { madeBy, link });
+    } else {
+      html = toHTML(receipt);
+    }
+    if (send) bytes = toEscPos(receipt);
   } catch (err) {
     return { content: [{ type: 'text', text: err.message }], isError: true };
   }

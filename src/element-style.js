@@ -147,7 +147,12 @@ export const STYLES = `
     cursor: pointer;
     transition: transform .08s ease, border-bottom-width .08s ease, border-bottom-color .15s ease;
   }
-  .feed:hover { border-bottom-color: var(--tally-accent); }
+  /* Only a real pointer can hover. On a touch screen the hover style would
+     stick to the button after a tap and stay lit, so it lives behind this
+     check instead. */
+  @media (hover: hover) {
+    .feed:hover { border-bottom-color: var(--tally-accent); }
+  }
   .feed:active {
     transform: translateY(.24rem);
     border-bottom-width: .08rem;

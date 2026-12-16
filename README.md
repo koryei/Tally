@@ -32,7 +32,7 @@ Then import the element and put it on the page:
 
 ```html
 <script type="module">
-  import "tally-receipt/element";
+  import "./node_modules/tally-receipt/src/element.js";
 
   const receipt = document.querySelector("tally-receipt");
   receipt.data = {
@@ -47,6 +47,9 @@ Then import the element and put it on the page:
 
 <tally-receipt></tally-receipt>
 ```
+
+With a bundler the short name `tally-receipt/element` works too. With no
+install at all you can import `https://koryei.github.io/Tally/src/element.js`.
 
 `<tally-receipt>` can also read its data from a JSON child, with no JavaScript
 of yours at all:
@@ -77,10 +80,12 @@ If you would rather not write the element yourself, `printReceipt(data)` makes
 one, fills it and prints it for you:
 
 ```js
-import { printReceipt } from "tally-receipt/element";
+import { printReceipt } from "./node_modules/tally-receipt/src/element.js";
 
 printReceipt({ title: "Shopping", items: [{ name: "Oat milk" }] });
 ```
+
+A bundler accepts the short name `tally-receipt/element` here as well.
 
 ### In Node
 
@@ -102,12 +107,13 @@ Install it the same way, then write a receipt as JSON:
 Then print it:
 
 ```bash
-tally receipt.json          # the receipt as text
-tally receipt.json --svg    # as an SVG drawing
-tally receipt.json --html   # as a standalone HTML page
-tally receipt.json --send   # also send it to a real printer (see below)
+npx tally receipt.json          # the receipt as text
+npx tally receipt.json --svg    # as an SVG drawing
+npx tally receipt.json --html   # as a standalone HTML page
+npx tally receipt.json --send   # also send it to a real printer (see below)
 ```
 
+A local install does not put `tally` on your PATH, so run it through `npx`.
 From a checkout of this repository the same command is
 `node bin/tally.js receipt.json`.
 
@@ -155,7 +161,72 @@ receipt with one tool call. Add it to your MCP settings:
 The server offers one tool, `print_receipt`, which takes a receipt (the same
 fields as below) plus `send: true` if you want it on paper. It replies with the
 receipt as text, and saves an HTML copy in `TALLY_OUT` (by default a `tally`
-folder inside the system temp folder) so you can look at it later.
+folder inside the system temp folder) so you can look at it later. A `madeBy`
+name signs the receipt, on paper and on the 3D page alike.
+
+## Use it anywhere
+
+The same receipt comes out in more than one shape: on paper, in a 3D printer
+page, or as an AI usage report.
+
+Add the MCP server to Claude Code with one line:
+
+```bash
+claude mcp add tally -- npx -y github:koryei/Tally mcp
+```
+
+The `print_receipt` tool also takes `style`: `"paper"` (the default) or
+`"printer"` for the 3D page.
+
+The 3D printer page is one function away in Node:
+
+```js
+import { toPrinterPage } from "tally-receipt/printer";
+
+const page = toPrinterPage(
+  { title: "Tally Depot", items: [{ name: "Desk lamp", price: 128 }] },
+  { madeBy: "Atrui", finish: "Ivory", paper: "Canary" }
+);
+
+console.log(page); // a whole HTML page, ready to save or serve
+```
+
+The page loads three.js from a CDN, so opening it needs an internet connection.
+
+On the command line the same page comes out of `--printer`:
+
+```bash
+npx tally receipt.json --printer > receipt.html
+```
+
+In a browser, `<tally-printer>` draws it for you:
+
+```html
+<script type="module">
+  import "./node_modules/tally-receipt/src/printer-element.js";
+</script>
+
+<tally-printer made-by="Atrui" finish="Ivory" paper="Canary">
+  <script type="application/json">
+    { "title": "Tally Depot", "items": [{ "name": "Desk lamp", "price": 128 }] }
+  </script>
+</tally-printer>
+```
+
+And a usage report is just receipt data with a little help:
+
+```js
+import { usageReceipt } from "tally-receipt/usage";
+
+const receipt = usageReceipt({
+  title: "Claude Code",
+  period: "December 2026",
+  rows: [{ label: "Opus", tokens: 1500, cost: 1.25 }],
+  madeBy: "Atrui"
+});
+
+// { title, subtitle, meta: [["Tokens", "1.5K"]], items: [{ name: "Opus 1.5K", price: 1.25 }], footer }
+```
 
 ## The fields
 
@@ -194,7 +265,7 @@ by the receipt and never by an agent:
 export TALLY_PRINTER=192.168.1.50       # port 9100 is assumed
 export TALLY_PRINTER=192.168.1.50:9100  # or name the port
 
-tally receipt.json --send
+npx tally receipt.json --send
 ```
 
 With `TALLY_PRINTER` set, an agent's `print_receipt` call with `send: true` will

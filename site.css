@@ -65,6 +65,8 @@ body {
   font-weight: 400;
   line-height: 1.5;
   overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 h1, h2, h3 {
@@ -75,7 +77,8 @@ h1, h2, h3 {
   text-wrap: balance;
 }
 
-p { margin: 0; }
+/* Paragraphs break evenly rather than leaving one word alone on a line. */
+p { margin: 0; text-wrap: pretty; }
 
 a { color: inherit; }
 
@@ -144,7 +147,10 @@ button, input, textarea { font: inherit; color: inherit; }
   border-bottom: 2px solid transparent;
   transition: border-color .15s ease, color .15s ease;
 }
-.nav-links a:hover { border-bottom-color: var(--accent); color: var(--accent); }
+/* Hover only where a pointer can hover: on a touch screen it would stick. */
+@media (hover: hover) {
+  .nav-links a:hover { border-bottom-color: var(--accent); color: var(--accent); }
+}
 .nav-links a:active { color: var(--ink); }
 
 /* ---------- buttons: one flat shape, torn underside ---------- */
@@ -172,7 +178,9 @@ button, input, textarea { font: inherit; color: inherit; }
   );
   transition: background .15s ease, transform .1s ease;
 }
-.button:hover { background: var(--accent); }
+@media (hover: hover) {
+  .button:hover { background: var(--accent); }
+}
 .button:active { transform: translateY(1px); }
 .button[disabled] { opacity: .55; cursor: not-allowed; }
 
@@ -180,14 +188,18 @@ button, input, textarea { font: inherit; color: inherit; }
   background: #fff;
   color: var(--accent);
 }
-.button-on-accent:hover { background: var(--ink); color: #fff; }
+@media (hover: hover) {
+  .button-on-accent:hover { background: var(--ink); color: #fff; }
+}
 
 .button-quiet {
   background: var(--ink);
   color: var(--on-accent);
 }
-.button-quiet:hover { background: #fff; color: var(--accent); }
-.button-quiet[disabled]:hover { background: var(--ink); color: var(--on-accent); }
+@media (hover: hover) {
+  .button-quiet:hover { background: #fff; color: var(--accent); }
+  .button-quiet[disabled]:hover { background: var(--ink); color: var(--on-accent); }
+}
 
 /* ---------- 1. first screen ---------- */
 
@@ -353,7 +365,9 @@ h1 {
   );
   transition: background .15s ease, color .15s ease, transform .1s ease;
 }
-.pick:hover { background: var(--ink); color: #fff; }
+@media (hover: hover) {
+  .pick:hover { background: var(--ink); color: #fff; }
+}
 .pick:active { transform: translateY(1px); }
 .pick[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 
@@ -372,7 +386,8 @@ h1 {
 
 /* A receipt is real product interface, so it keeps a monospace face.
    It is a white sheet of paper: the lines never wrap, and the type shrinks
-   to fit the sheet's own width (cqi) instead of pushing it sideways. */
+   to fit the sheet's own width (cqi) instead of pushing it sideways. The
+   --cols variable is the roll width in characters, set by the script. */
 .uses-receipt {
   font-family: var(--mono); /* taste-skill-ignore */
   background: var(--paper);
@@ -387,7 +402,7 @@ h1 {
 .uses-receipt .paper-line {
   display: block;
   white-space: pre;
-  font-size: min(1rem, calc(100cqi / 26.5));
+  font-size: min(1rem, calc(100cqi / (var(--cols, 42) * .63)));
   line-height: 1.5;
 }
 
@@ -611,9 +626,11 @@ h1 {
 .motion-line:nth-child(1) { width: 70%; }
 .motion-line:nth-child(2) { width: 48%; }
 .motion-line:nth-child(3) { width: 60%; }
-.tile-motion:hover .motion-line:nth-child(1) { transform: translateX(8px); }
-.tile-motion:hover .motion-line:nth-child(2) { transform: translateX(-6px); transition-delay: 60ms; }
-.tile-motion:hover .motion-line:nth-child(3) { transform: translateX(14px); transition-delay: 120ms; }
+@media (hover: hover) {
+  .tile-motion:hover .motion-line:nth-child(1) { transform: translateX(8px); }
+  .tile-motion:hover .motion-line:nth-child(2) { transform: translateX(-6px); transition-delay: 60ms; }
+  .tile-motion:hover .motion-line:nth-child(3) { transform: translateX(14px); transition-delay: 120ms; }
+}
 
 .deps-art {
   font-family: var(--sans);
@@ -707,9 +724,18 @@ h1 {
   );
   transition: background .15s ease, color .15s ease;
 }
-.copy:hover { background: var(--accent); color: var(--on-accent); }
+@media (hover: hover) {
+  .copy:hover { background: var(--accent); color: var(--on-accent); }
+}
 .copy:active { transform: translateY(1px); }
 .copy[data-done="yes"] { background: var(--ink); color: #fff; }
+
+/* These controls are cut by a clip path, which also cuts an outline drawn
+   outside them. So the focus ring is drawn just inside the edge instead. */
+.button:focus-visible, .pick:focus-visible, .copy:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: -6px;
+}
 
 /* The code wraps inside its panel and never widens the page. */
 .snippet pre {
@@ -775,16 +801,20 @@ h1 {
   padding-bottom: 2px;
   transition: border-color .15s ease, color .15s ease;
 }
-.footer-links a:hover { border-bottom-color: var(--accent); color: var(--accent); }
+@media (hover: hover) {
+  .footer-links a:hover { border-bottom-color: var(--accent); color: var(--accent); }
+}
 
 .credits {
   font-size: var(--small);
   line-height: 1.55;
   color: var(--ink);
-  max-width: 90ch;
+  max-width: 70ch;
 }
 .credits a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
-.credits a:hover { color: var(--accent); }
+@media (hover: hover) {
+  .credits a:hover { color: var(--accent); }
+}
 
 /* ---------- entry motion: transform only ----------
    Content is visible by default; the script only adds .enter to animate it,
@@ -814,10 +844,13 @@ h1 {
 
 /* ---------- narrower screens ----------
    On a phone the four section links no longer fit on the nav row, so they
-   are hidden and the wordmark stands alone. */
+   are hidden and the wordmark stands alone. The receipt gets more of the
+   space back, since its type has to stay readable on a small screen. */
 
 @media (max-width: 719px) {
   .nav-links { display: none; }
+  .uses-stage { padding: 12px 8px 24px; }
+  .uses-receipt { padding: 12px; }
 }
 
 /* ---------- wider screens ---------- */

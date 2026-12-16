@@ -31,3 +31,18 @@ test('the torn edge hangs under the paper, where the background shows between it
   assert.match(src, /\.torn\s*\{[^}]*position:\s*absolute[^}]*top:\s*100%/);
   assert.ok(!/overflow-y:\s*hidden/.test(src), 'hiding one axis makes the other one scroll');
 });
+// Everything outside "@media (hover: hover) { ... }", found by counting braces.
+const outsideHover = (text) => {
+  let out = '', i = 0;
+  for (;;) {
+    const at = text.indexOf('@media (hover: hover)', i);
+    if (at < 0) return out + text.slice(i);
+    out += text.slice(i, at);
+    let depth = 0, j = text.indexOf('{', at);
+    do { if (text[j] === '{') depth++; else if (text[j] === '}') depth--; j++; } while (depth > 0 && j < text.length);
+    i = j;
+  }
+};
+test('the feed button does not stick in its hover state on touch', () => {
+  assert.ok(!outsideHover(read('element-style.js')).includes(':hover'));
+});
