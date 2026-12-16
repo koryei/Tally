@@ -99,12 +99,13 @@ bytes there. The agent cannot choose a host or a file path.
 
 ## Website
 
-GitHub Pages from the root of `main`: `index.html`, `site.css`, `site.js`. It
-imports the real library from `src/`, so the demo is the product.
+GitHub Pages from the root of `main`: `index.html`, `site.css`, `site.js` and
+`site-printer.css`. It is one screen holding the real printer page from `src/`,
+so the demo is the product.
 
-The visitor's first act: edit a small receipt (title, lines of items) and press
-**Print receipt**. It feeds out of the printer with exactly what they wrote.
-Then they can tear it off, save it as an image, or print it on paper.
+The visitor's first act: type a line and press Enter. It prints on the paper.
+Then they can add the total, tear it off, change the colours or save it as an
+image.
 
 Voice: a cheerful till clerk. Short, warm, a little cheeky. No invented
 customers, numbers or praise.
