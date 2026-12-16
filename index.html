@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tally: print a receipt from anything you write</title>
-<meta name="description" content="Tally turns what you write into a paper receipt: on screen, feeding out of a printer, and on real paper. A function, a web component, one MCP tool.">
+<title>Tally: write it, print it</title>
+<meta name="description" content="Type a line and a 3D printer prints it on a paper receipt. Free and open source, for your app or your AI agent.">
+<meta name="theme-color" content="#1f2de6">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,336 +14,33 @@
 <script type="module" src="site.js"></script>
 </head>
 <body>
-<a class="skip" href="#main">Skip to the content</a>
-
-<header class="nav">
-  <a class="wordmark" href="#top" aria-label="Tally, home">
-    <svg class="tally-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-      <g stroke="currentColor" stroke-width="3.4" stroke-linecap="square">
-        <path d="M5 6 L5 26"/>
-        <path d="M11 6 L11 26"/>
-        <path d="M17 6 L17 26"/>
-        <path d="M23 6 L23 26"/>
-        <path d="M2 24 L27 5"/>
-      </g>
-    </svg>
-    <span class="wordmark-text">Tally</span>
-  </a>
-  <nav class="nav-links" aria-label="Sections">
-    <a href="#printer">3D printer</a>
-    <a href="#uses">What you can print</a>
-    <a href="#how">How it works</a>
-    <a href="#inside">What is inside</a>
-    <a href="#start">Start</a>
-  </nav>
-</header>
-
-<main id="main">
-
-  <!-- 1. First screen. Headline, one sentence, one button; the cobalt stage
-       fills the rest of the screen with the editor and the working printer. -->
-  <section class="hero" id="top">
-    <div class="hero-copy">
-      <h1>Write it.<br>Print it.</h1>
-      <p class="lead">Tally turns what you write into a paper receipt: on screen, feeding out of a little printer, and on real paper if you have one.</p>
-      <p class="hero-actions">
-        <a class="button" href="#uses">See examples</a>
-      </p>
-    </div>
-
-    <div class="stage">
-      <div class="stage-inner">
-        <form class="editor" id="editor" autocomplete="off">
-          <label class="field">
-            <span class="field-label">Top line</span>
-            <input id="shop" name="shop" type="text" value="Corner Cafe" maxlength="60" required>
-          </label>
-          <label class="field">
-            <span class="field-label">One item per line, price last</span>
-            <textarea id="lines" name="lines" rows="6">Flat white 3.40
-Croissant 2.80
-Oat milk 0.50
-Banana bread 4.20
-Extra shot 0.80</textarea>
-          </label>
-          <div class="editor-actions">
-            <button class="button button-on-accent" id="print" type="submit">Print receipt</button>
-            <button class="button button-quiet" id="tear" type="button" disabled>Tear it off</button>
-            <button class="button button-quiet" id="save" type="button" disabled>Save PNG</button>
-            <button class="button button-quiet" id="paper" type="button" disabled>Print on paper</button>
-          </div>
-        </form>
-
-        <div class="printer">
-          <tally-receipt id="demo"></tally-receipt>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 2. The 3D printer: the real <tally-printer> element, holding a real
-       receipt. The element is loaded only when this section comes near the
-       screen, the space it needs is reserved in the CSS so nothing jumps, and
-       the plain <tally-receipt> below is what shows until then, and what stays
-       if the 3D page cannot load. -->
-  <section class="section three" id="printer">
-    <h2 class="head">The printer, in 3D</h2>
-
-    <div class="three-body">
-      <p class="three-sentence">The same receipt on a printer you can look around. Pick a finish, a paper and an ink, and it prints again.</p>
-
-      <div class="three-stage torn-box" id="printer-stage">
-        <tally-receipt id="printer-plain"></tally-receipt>
-      </div>
-
-      <div class="three-controls">
-        <div class="three-group" role="group" aria-labelledby="finish-label">
-          <p class="three-label" id="finish-label">Finish</p>
-          <div class="three-chips">
-            <button class="chip" type="button" data-finish="Graphite" aria-pressed="true">Graphite</button>
-            <button class="chip" type="button" data-finish="Ivory" aria-pressed="false">Ivory</button>
-            <button class="chip" type="button" data-finish="Red" aria-pressed="false">Red</button>
-            <button class="chip" type="button" data-finish="Blue" aria-pressed="false">Blue</button>
-          </div>
-        </div>
-        <div class="three-group" role="group" aria-labelledby="paper-label">
-          <p class="three-label" id="paper-label">Paper</p>
-          <div class="three-chips">
-            <button class="chip" type="button" data-paper="White" aria-pressed="true">White</button>
-            <button class="chip" type="button" data-paper="Canary" aria-pressed="false">Canary</button>
-            <button class="chip" type="button" data-paper="Rose" aria-pressed="false">Rose</button>
-            <button class="chip" type="button" data-paper="Mint" aria-pressed="false">Mint</button>
-          </div>
-        </div>
-        <div class="three-group" role="group" aria-labelledby="ink-label">
-          <p class="three-label" id="ink-label">Ink</p>
-          <div class="three-chips">
-            <button class="chip" type="button" data-ink="Black and red" aria-pressed="true">Black and red</button>
-            <button class="chip" type="button" data-ink="Blue" aria-pressed="false">Blue</button>
-            <button class="chip" type="button" data-ink="Violet" aria-pressed="false">Violet</button>
-            <button class="chip" type="button" data-ink="Green" aria-pressed="false">Green</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="snippet three-snippet">
-        <div class="snippet-top">
-          <span class="snippet-label">On a page</span>
-          <button class="copy" type="button" data-copy="#printer-code" aria-label="Copy the printer HTML">Copy</button>
-        </div>
-        <pre id="printer-code"><code>&lt;script type="module"&gt;
-  import "https://koryei.github.io/Tally/src/printer-element.js";
-&lt;/script&gt;
-
-&lt;tally-printer
-  finish="Graphite"
-  paper="White"
-  ink="Black and red"&gt;
-  &lt;script type="application/json"&gt;
-    { "title": "Tally Depot", "items": [{ "name": "Desk lamp", "price": 128 }] }
-  &lt;/script&gt;
-&lt;/tally-printer&gt;</code></pre>
-      </div>
-    </div>
-
-    <p class="three-note">The 3D page loads three.js from a CDN when it is viewed; the library itself has no dependencies. Without that page you get the flat receipt.</p>
-  </section>
-
-  <!-- 3. What you can print: pick one, the receipt swaps on the torn shape. -->
-  <section class="section uses" id="uses">
-    <h2 class="head">What you can print</h2>
-    <div class="uses-body">
-      <div class="uses-picks" role="group" aria-label="Examples">
-        <button class="pick" type="button" aria-pressed="true" data-example="coffee">Coffee order</button>
-        <button class="pick" type="button" aria-pressed="false" data-example="agent">Agent run</button>
-        <button class="pick" type="button" aria-pressed="false" data-example="usage">AI usage</button>
-        <button class="pick" type="button" aria-pressed="false" data-example="shopping">Shopping list</button>
-        <button class="pick" type="button" aria-pressed="false" data-example="split">Split bill</button>
-        <button class="pick" type="button" aria-pressed="false" data-example="commits">Day of commits</button>
-      </div>
-
-      <div class="uses-stage torn-box">
-        <div class="uses-receipt" data-ui id="example-receipt" aria-live="polite"></div>
-        <p class="uses-fact" id="example-fact"></p>
-      </div>
-    </div>
-  </section>
-
-  <!-- 4. Picture band: the old registers edge to edge, a cobalt slab over the
-       lower edge with one line of large type. -->
-  <section class="band" aria-labelledby="band-head">
-    <figure class="band-figure">
-      <img src="assets/registers.jpg" width="1400" height="933" loading="lazy" decoding="async" alt="A shop shelf packed with ornate silver cash registers">
-    </figure>
-    <div class="band-slab torn-box">
-      <h2 class="band-head" id="band-head">Paper, not pixels.</h2>
-    </div>
-  </section>
-
-  <!-- 5. How it works: one tall picture, the same receipt further along in
-       four stages stacked beside it. -->
-  <section class="section how" id="how">
-    <h2 class="head">How it works</h2>
-    <div class="how-body">
-      <figure class="how-figure">
-        <img src="assets/machine-tokyo.jpg" width="800" height="1036" loading="lazy" decoding="async" alt="A black Burroughs adding machine with its paper carriage, behind museum glass">
-      </figure>
-
-      <ol class="how-steps">
-        <li class="step torn-box">
-          <span class="step-art" data-ui aria-hidden="true">Corner Cafe
-Flat white  3.40</span>
-          <h3>Written</h3>
-          <p>You type a title and a few lines, or your app hands Tally an object.</p>
-        </li>
-        <li class="step torn-box">
-          <span class="step-art" data-ui aria-hidden="true">Corner Cafe
-Flat white  3.40
-sent over MCP</span>
-          <h3>Sent</h3>
-          <p>The same data travels as JSON: over a function call, a web component, or the MCP tool.</p>
-        </li>
-        <li class="step torn-box">
-          <span class="step-art" data-ui aria-hidden="true">Corner Cafe
-Flat white  3.40
-printing line by line</span>
-          <h3>Printing</h3>
-          <p>The paper comes out line by line, like a thermal printer, then settles.</p>
-        </li>
-        <li class="step torn-box">
-          <span class="step-art" data-ui aria-hidden="true">Corner Cafe
-Flat white  3.40
-torn off the roll</span>
-          <h3>Torn off</h3>
-          <p>Take it off the roll: read it, save it as an image, or print it on paper.</p>
-        </li>
-      </ol>
-    </div>
-  </section>
-
-  <!-- 6. What is inside: a mosaic with no empty cells. Two tall adverts shown
-       whole, then filled tiles for the real parts, the widest tile first so
-       every row of the grid is full at every width. -->
-  <section class="section inside" id="inside">
-    <h2 class="head">What is inside</h2>
-    <div class="mosaic">
-      <figure class="mosaic-tile tile-ad tile-ad1">
-        <img src="assets/ad-public.jpg" width="900" height="1238" loading="lazy" decoding="async" alt="A 1926 Burroughs advert headed The public was waiting for the Burroughs Portable Adding Machine, priced at one hundred dollars">
-        <figcaption class="caption">1926: the portable adding machine, for a hundred dollars.</figcaption>
-      </figure>
-
-      <figure class="mosaic-tile tile-ad tile-ad2">
-        <img src="assets/ad-portability.jpg" width="900" height="1260" loading="lazy" decoding="async" alt="A 1926 Burroughs advert headed Portability Plus, showing a small portable adding machine">
-        <figcaption class="caption">1926: portability plus, the machine you could carry.</figcaption>
-      </figure>
-
-      <div class="mosaic-tile tile-three">
-        <span class="tile-art printer-art" aria-hidden="true">
-          <span class="printer-art-paper"></span>
-          <span class="printer-art-body"></span>
-        </span>
-        <h3>The printer, in 3D</h3>
-        <p>The same receipt on a printer you can look around. It is drawn with three.js from a CDN, loaded only when the section is on screen.</p>
-      </div>
-
-      <div class="mosaic-tile tile-usage">
-        <span class="tile-art usage-art" data-ui aria-hidden="true">Opus 1.5K     $1.25
-Haiku 620    $0.14</span>
-        <h3>Usage receipts</h3>
-        <p>usageReceipt turns token counts and costs into ordinary receipt data: one line per model, a Tokens line and a total.</p>
-      </div>
-
-      <div class="mosaic-tile tile-feed">
-        <span class="tile-art feed-art" aria-hidden="true"><span class="feed-slot"></span><span class="feed-light"></span></span>
-        <h3>One feed button</h3>
-        <p>Press it and the paper advances line by line. No spinner, no progress bar: you watch it print.</p>
-      </div>
-
-      <div class="mosaic-tile tile-barcode">
-        <span class="tile-art barcode-art" data-ui id="barcode-art"></span>
-        <h3>A real barcode</h3>
-        <p>Code 128, drawn bar by bar, so a scanner reads what you wrote.</p>
-      </div>
-
-      <div class="mosaic-tile tile-motion">
-        <span class="tile-art motion-art" aria-hidden="true"><span class="motion-line"></span><span class="motion-line"></span><span class="motion-line"></span></span>
-        <h3>Calm by default</h3>
-        <p>With reduced motion the paper simply appears. Nothing travels, nothing is hidden.</p>
-      </div>
-
-      <div class="mosaic-tile tile-width">
-        <span class="tile-art width-art" data-ui aria-hidden="true">58 mm · 80 mm</span>
-        <h3>Two paper widths</h3>
-        <p>32 characters for a 58 mm roll, 42 or 48 for the 80 mm one. Same receipt, either way.</p>
-      </div>
-
-      <div class="mosaic-tile tile-escpos">
-        <span class="tile-art escpos-art" data-ui aria-hidden="true">ESC @ · GS V</span>
-        <h3>Printer bytes</h3>
-        <p>ESC/POS is included: send the same receipt to a real thermal printer over the network.</p>
-      </div>
-
-      <div class="mosaic-tile tile-deps">
-        <span class="tile-art deps-art" aria-hidden="true">0</span>
-        <h3>No dependencies</h3>
-        <p>Plain ES modules, Node 20 or a browser. Nothing to install and nothing to build.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- 7. Start: a full cobalt field, the closing line, the install panel and
-       the 1912 machine large beside them. -->
-  <section class="section start" id="start">
-    <div class="start-field torn-box">
-      <div class="start-copy">
-        <h2 class="start-head">Load the roll.</h2>
-        <p class="start-sentence">One install gives your app the receipt, and your agent the same one, as a single tool.</p>
-      </div>
-
-      <figure class="start-figure">
-        <img src="assets/machine-1912.jpg" width="800" height="1060" loading="lazy" decoding="async" alt="A 1912 Burroughs adding and listing machine, close up on its rows of keys">
-      </figure>
-
-      <div class="start-panel">
-        <div class="snippet">
-          <div class="snippet-top">
-            <span class="snippet-label">Install</span>
-            <button class="copy" type="button" data-copy="#install-code" aria-label="Copy install command">Copy</button>
-          </div>
-          <pre id="install-code"><code>npm install github:koryei/Tally</code></pre>
-        </div>
-        <div class="snippet">
-          <div class="snippet-top">
-            <span class="snippet-label">MCP settings</span>
-            <button class="copy" type="button" data-copy="#mcp-code" aria-label="Copy MCP settings">Copy</button>
-          </div>
-          <pre id="mcp-code"><code>{ "mcpServers": { "tally": { "command": "npx", "args": ["-y", "github:koryei/Tally", "mcp"] } } }</code></pre>
-        </div>
-        <div class="snippet">
-          <div class="snippet-top">
-            <span class="snippet-label">The 3D page</span>
-            <button class="copy" type="button" data-copy="#printer-cli" aria-label="Copy the printer command">Copy</button>
-          </div>
-          <pre id="printer-cli"><code>npx tally receipt.json --printer &gt; receipt.html</code></pre>
-        </div>
-      </div>
-
-      <p class="start-note">The print_receipt tool also takes style: "printer" for the 3D page, madeBy to sign the receipt, link for a web address, and usage: a list of label, tokens and cost.</p>
-    </div>
-  </section>
-
-</main>
-
-<footer class="footer">
-  <p class="footer-big" role="img" aria-label="Tally">
-    <span aria-hidden="true">T</span><span aria-hidden="true">A</span><span aria-hidden="true">L</span><span aria-hidden="true">L</span><span aria-hidden="true">Y</span>
-  </p>
-  <nav class="footer-links" aria-label="Elsewhere">
+<!-- The whole website is this one screen: what Tally is, the printer working,
+     and how to get it. Everything else is in the README. -->
+<main class="hero">
+  <header class="nav">
+    <p class="wordmark">
+      <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+        <path d="M5 6V26M11 6V26M17 6V26M23 6V26M2 24L27 5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="square"/>
+      </svg>
+      Tally
+    </p>
     <a href="https://github.com/koryei/Tally">GitHub</a>
-    <a href="https://github.com/koryei/Tally#readme">README</a>
-    <a href="https://github.com/koryei/Tally/blob/main/LICENSE">License</a>
-  </nav>
-  <p class="credits">Pictures: <a href="https://commons.wikimedia.org/wiki/File:Burroughs_Adding_Machines_ad_1926-10.png">“Burroughs Adding Machines ad 1926-10”</a> by Burroughs Corporation, <a href="https://creativecommons.org/publicdomain/mark/1.0/">public domain</a>, via Wikimedia Commons; <a href="https://commons.wikimedia.org/wiki/File:Burroughs_Adding_Machines_ad_1926-07.png">“Burroughs Adding Machines ad 1926-07”</a> by Burroughs Corporation, <a href="https://creativecommons.org/publicdomain/mark/1.0/">public domain</a>, via Wikimedia Commons; <a href="https://commons.wikimedia.org/wiki/File:Burroughs_adding_machine_-_Ridai_Museum_of_Modern_Science,_Tokyo_-_DSC07540.JPG">“Burroughs adding machine - Ridai Museum of Modern Science, Tokyo - DSC07540”</a> by Daderot, <a href="https://creativecommons.org/publicdomain/zero/1.0/deed.en">CC0</a>, via Wikimedia Commons; <a href="https://commons.wikimedia.org/w/index.php?curid=46063679">“Burroughs Adding and Listing machine 1912 at CHM”</a> by Tomwsulcer, <a href="https://creativecommons.org/publicdomain/zero/1.0/deed.en/">CC0</a>, via Wikimedia Commons; <a href="https://commons.wikimedia.org/w/index.php?curid=132297063">“Antique Cash Register Collection (51838651448)”</a> by Eric Friedebach, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>, via Wikimedia Commons.</p>
-</footer>
+  </header>
+
+  <div class="copy-side">
+    <h1>Write it.<br>Print it.</h1>
+    <p class="lead">Type a line and watch it print. Tally puts this receipt printer in your app, or gives it to your AI agent.</p>
+    <div class="install">
+      <code id="install-code">npm install github:koryei/Tally</code>
+      <button type="button" id="copy" aria-label="Copy install command">Copy</button>
+    </div>
+  </div>
+
+  <div class="printer" id="printer">
+    <iframe id="machine" src="src/printer.html" title="Receipt printer: type a line and it prints"></iframe>
+    <!-- Shown only when the 3D printer cannot run. -->
+    <tally-receipt id="flat" hidden></tally-receipt>
+  </div>
+</main>
 </body>
 </html>
